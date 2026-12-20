@@ -1,7 +1,7 @@
 \documentclass[10pt,twocolumn]{article}
 
 % ==============================================================================
-% PACKAGES & TYPOGRAPHY
+% PACKAGES & TYPOGRAPHY (OVERLEAF READY)
 % ==============================================================================
 \usepackage[utf8]{inputenc}
 \usepackage[margin=0.75in]{geometry}
@@ -22,6 +22,26 @@
 \usepackage{stfloats}
 \usepackage{float}
 \usepackage{placeins}
+
+% Automatically search figures/ (Overleaf root), ../figures/ (local subfolder), and ./ (current dir)
+\graphicspath{{figures/}{../figures/}{./}}
+
+% Safe image loader that checks figures/ first and gracefully avoids Division by zero if an image is not yet uploaded
+\newcommand{\safeincludegraphics}[2][]{%
+  \IfFileExists{figures/#2}{%
+    \includegraphics[#1]{figures/#2}%
+  }{%
+    \IfFileExists{../figures/#2}{%
+      \includegraphics[#1]{../figures/#2}%
+    }{%
+      \IfFileExists{#2}{%
+        \includegraphics[#1]{#2}%
+      }{%
+        \fbox{\parbox{0.9\columnwidth}{\centering\vspace{12pt}\textbf{Missing Image File:}\\ \texttt{figures/#2}\\ (Please upload \texttt{#2} into the \texttt{figures/} folder in Overleaf)\vspace{12pt}}}%
+      }%
+    }%
+  }%
+}
 
 % Float placement optimization
 \renewcommand{\topfraction}{0.95}
@@ -48,80 +68,56 @@
 % ==============================================================================
 \title{\textbf{\LARGE TriBioNode v2: A Tri-Modal Hierarchical Graph-Spatial Deep Learning Framework with Dynamic Attention Gating and Epistemic Uncertainty for Molecular Property Prediction}}
 
-% \author[1]{\textbf{Farhan Kabir Sifat}}
 \author[1]{\textbf{Collaborators}}
 \affil[1]{Department of Computer Science and Engineering}
 
-\date{\today}
+\date{November 2026}
 
 \begin{document}
 
 \maketitle
 
 % ==============================================================================
-% ABSTRACT & KEYWORDS
+% ABSTRACT & INDEX TERMS
 % ==============================================================================
-\begin{abstract}
-\textbf{Accurate in silico prediction of molecular properties is a cornerstone of quantitative structure-activity relationship (QSAR) and ADMET modeling in computer-aided drug discovery. Despite rapid advances in deep learning, prevailing molecular representation paradigms suffer from fundamental modality-isolated bottlenecks: 1D chemical language models overlook 3D spatial conformation and stereochemistry; 2D flat graph neural networks fail to capture non-local positional isomerism (ortho/meta/para substitutions) and meso-scale pharmacophoric motifs; and 3D geometric networks discard rich pre-trained chemical linguistic corpora while incurring severe sensitivity to conformer quality. Furthermore, current multi-modal architectures rely on static, sample-agnostic fusion mechanisms that cannot dynamically adjust to property-specific physical demands and fail to produce calibrated uncertainty estimates critical for safety-critical screening. Here, we present TriBioNode v2, an end-to-end tri-modal hierarchical graph-spatial deep learning framework that systematically unifies: (1) a 1D pre-trained ChemBERTa chemical language Transformer, (2) a 2D multi-scale hierarchical graph encoder incorporating 8-channel Multichannel Substructure Graph (MSGG) positional isomerism, BRICS motif bipartite Transformers, and ECFP4 fingerprints, and (3) a 3D $E(3)$-equivariant graph neural network (EGNN) operating on continuous Gaussian Radial Basis Function conformers. Modalities are regularized via a symmetric tri-modal InfoNCE contrastive objective ($\mathcal{L}_{\text{CL}}$), adaptively fused through an input-dependent Dynamic Attention View Gating network ($\bm{\alpha}(\mathbf{x}) \in \Delta^2$), and calibrated via Deep Ensemble epistemic uncertainty quantification. Benchmarked across 16 MoleculeNet and Therapeutics Data Commons (TDC) datasets under strict Bemis-Murcko scaffold splitting, TriBioNode v2 establishes state-of-the-art results, achieving an ROC-AUC of 95.6\% on BBBP, 90.4\% on BACE, 97.4\% on ClinTox, and reducing Delaney ESOL RMSE to 0.542 and FreeSolv RMSE to 0.741. Centered Kernel Alignment (CKA) and mechanistic gating analyses demonstrate that TriBioNode v2 adaptively shifts modality reliance in alignment with underlying physical chemistry, while epistemic uncertainty calibration exhibits strong correlation ($r = 0.76$) with scaffold-out-of-distribution error, offering a dependable safeguard for real-world therapeutic discovery.}
-\end{abstract}
+\noindent\textbf{\textit{Abstract}---Developing a new medicine takes 12 to 15 years, and most candidate compounds still fail in clinical trials because of unexpected toxicity or poor absorption in the human body. Predicting molecular properties with computer models before synthesis helps researchers filter out weak compounds early and reduce experimental cost. Deep learning and self-supervised learning have improved molecular property prediction, yet most existing models rely on only one view of a molecule, such as a 1D text string or a 2D atom graph. Relying on a single representation limits the chemical information available to the model. Many graph models also pay little attention to multi-atom functional groups and 3D molecular shapes, even though both directly affect how a molecule dissolves, crosses membranes, or binds to a protein target. Furthermore, existing multi-view models usually combine features with fixed weights and do not estimate how confident the model is on unfamiliar molecules. To address these problems, we propose TriBioNode v2, a tri-modal deep learning framework for molecular property prediction. TriBioNode v2 combines three views of a molecule: a 1D SMILES sequence encoder, a 2D hierarchical graph encoder that represents ring positions and functional groups as nodes, and a 3D geometric encoder that measures spatial distances between atoms. During training, a contrastive learning objective aligns the three views in a shared space, a dynamic attention gating module adjusts the weight of each view for every input molecule, and a five-model deep ensemble estimates prediction uncertainty. Experiments across 16 benchmark datasets from MoleculeNet and Therapeutics Data Commons (TDC), along with ablation tests and molecular case studies, show that TriBioNode v2 improves prediction accuracy over single-view and dual-view baselines while providing calibrated uncertainty estimates for drug discovery.}
 
-\noindent\textbf{Keywords:} Molecular Property Prediction, Multi-View Representation Learning, Graph Neural Networks, $E(3)$-Equivariant Conformer, Dynamic Attention Gating, Contrastive Learning, Epistemic Uncertainty, Computer-Aided Drug Discovery.
+\vspace{4pt}
+\noindent\textbf{\textit{Index Terms}---Contrastive learning, molecular property prediction, multi-modal molecular representation, dynamic attention gating, uncertainty estimation.}
 
 % ==============================================================================
 % SECTION 1: INTRODUCTION
 % ==============================================================================
 \section{Introduction}
 
-Quantitative Structure-Activity Relationship (QSAR) and Quantitative Structure-Property Relationship (QSPR) modeling represent foundational methodologies in computer-aided drug discovery (CADD), modern pharmacology, and lead optimization \cite{agrafiotis2007advances, chen2018rise}. The conventional pharmaceutical development pipeline is notoriously burdened by extreme financial capital expenditures and prolonged research timelines: bringing a single new molecular entity (NME) from early hit identification to FDA approval routinely exceeds 12 to 15 years and incurs capital investments surpassing \$2.6 billion \cite{dimasi2016innovation}. Most alarmingly, late-stage clinical attrition rates remain persistently above 90\%, overwhelmingly precipitated by unanticipated toxicological liabilities, unviable pharmacokinetics (Absorption, Distribution, Metabolism, Excretion, and Toxicity; ADMET), or inadequate target binding selectivity discovered late in human trials. High-throughput in silico virtual screening and differentiable property prediction serve as the frontline defense against attrition, enabling early de-risking by computational screening of multi-million compound libraries prior to costly chemical synthesis \cite{yang2019analyzing, coley2019autonomous}.
+Molecular property prediction is a central task in drug discovery \cite{agrafiotis2007advances}. Accurately predicting the physical, chemical, and biological properties of candidate molecules helps researchers identify promising compounds early, lower development costs, and shorten the drug discovery pipeline \cite{chen2018rise, dimasi2016innovation}. Computer-aided drug design (CADD) methods, including quantitative structure-activity relationship (QSAR) and ADMET models, offer a fast alternative to wet-lab assays and help lower the failure rate of candidate drugs \cite{yang2019analyzing, coley2019autonomous}. Early computational methods relied on hand-crafted descriptors designed by domain experts \cite{gilmer2017neural}. In recent years, deep learning models that learn molecular representations directly from chemical data have drawn wide interest \cite{duvenaud2015convolutional}. These models take several types of molecular inputs, including Simplified Molecular-Input Line-Entry System (SMILES) text sequences \cite{weininger1988smiles, wang2019smiles, honda2019smiles, chithrananda2020chemberta, jiang2022multigran}, 2D molecular graphs \cite{hu2020strategies, rong2020self, yang2021fragat}, and 3D molecular coordinates \cite{schutt2018schnet, klicpera2020fast, satorras2021en, fang2022geometry, zhou2023unimol}. Because a SMILES string is a 1D linear character sequence \cite{weininger1988smiles}, it does not directly encode ring topology or 3D spatial distances between atoms. A 2D molecular graph represents atoms as nodes and chemical bonds as edges, which captures how atoms connect across the molecule \cite{kipf2017semi, velickovic2018graph, xu2019powerful}. At the same time, because SMILES sequences follow a formal grammar similar to natural language, sequence encoders such as Transformers and pre-trained chemical language models \cite{wang2019smiles, honda2019smiles, chithrananda2020chemberta, jiang2022multigran} can learn chemical syntax and atom co-occurrence patterns from large unlabeled databases.
 
-Over the past decade, molecular representation learning has undergone a profound paradigm shift, transitioning from hand-engineered physicochemical descriptor tables and circular molecular fingerprints (e.g., Extended-Connectivity Fingerprints, ECFP) to deep end-to-end differentiable neural representations \cite{gilmer2017neural, duvenaud2015convolutional}. Small drug-like molecules, however, are fundamentally complex, multi-scale quantum chemical systems that exhibit distinct physical manifestations across three complementary representation modalities:
-\begin{enumerate}
-    \item \textbf{1D Language Sequences (SMILES)}: Simplified Molecular-Input Line-Entry System (SMILES) strings depict molecules as linear alphanumeric sequences governed by formal valency and branching grammars \cite{weininger1988smiles}, capturing long-range syntactic patterns and token co-occurrences amenable to large-scale pre-trained language models \cite{wang2019smiles, honda2019smiles, chithrananda2020chemberta, jiang2022multigran}.
-    \item \textbf{2D Topological Graphs}: Molecules are formally structured as planar chemical graphs where atoms serve as nodes and covalent bonds serve as edges \cite{yang2019analyzing, hu2020strategies, rong2020self, yang2021fragat}, preserving valence connectivity, ring topology, functional substructures, and localized electronic configurations.
-    \item \textbf{3D Spatial Conformations}: Molecules exist as flexible 3D physical entities in continuous Euclidean space ($\mathbb{R}^3$). Spatial coordinates, bond lengths, dihedral angles, non-covalent intramolecular contacts, and stereochemical chirality directly dictate steric accessibility and macromolecular target binding affinities \cite{schutt2018schnet, klicpera2020fast, satorras2021en, fang2022geometry, zhou2023unimol}.
-\end{enumerate}
+Graph neural networks (GNNs) and 3D geometric networks have been widely applied to molecular structure modeling. GNNs gather messages from neighboring atoms to update node representations and encode bond connectivity \cite{yang2019analyzing, hu2020strategies, rong2020self}. Standard atom-level GNNs, however, pass information only across direct bonds and often miss larger functional groups and ring substitution patterns that govern reactivity and solubility \cite{yang2021fragat, wang2020molecular, zhang2025property}. Meanwhile, 3D geometric networks measure interatomic distances in physical space \cite{schutt2018schnet, satorras2021en, fang2022geometry, zhou2023unimol, gasteiger2020directional}, which are necessary for predicting quantum and steric properties, though pure 3D models do not use text-based pre-training. Most existing methods extract features from only one representation or concatenate two views with fixed weights \cite{cai2025aegnn, zhang2024dual, gao2026mmcl, liu2022pretraining, yang2021deep, zhang2024mvmrl}, even though combining 1D sequences, 2D functional-group graphs, and 3D shapes with molecule-specific weights captures more structural information than any single representation. Most predictors also output a single point estimate without measuring model uncertainty on unfamiliar molecular skeletons \cite{soleimany2021image, hirschfeld2020uncertainty}.
 
-Despite substantial empirical advances, an exhaustive examination of contemporary cheminformatics literature reveals four fundamental methodological bottlenecks that constrain existing deep learning architectures:
-
-\noindent\textbf{Modality-Isolated and Dual-Modal Perceptual Blindness.} Unimodal architectures inevitably inherit severe representational blind spots. 1D sequence models (e.g., SMILES Transformer \cite{honda2019smiles}, ChemBERTa \cite{chithrananda2020chemberta}) capture textual syntax but are fundamentally incapable of calculating continuous 3D Euclidean distances, intramolecular steric clashes, or non-covalent van der Waals contacts. Conversely, standard 2D graph neural networks (e.g., GCN \cite{kipf2017semi}, GAT \cite{velickovic2018graph}, GIN \cite{xu2019powerful}) propagate messages strictly along covalent edges, remaining blind to through-space spatial interactions and 3D stereoisomerism. Furthermore, while 3D spatial networks (e.g., SchNet \cite{schutt2018schnet}, DimeNet++ \cite{gasteiger2020directional}, AEGNN-M \cite{cai2025aegnn}) encode geometric distances, they discard rich chemical language pre-training on millions of compounds and remain acutely vulnerable to numerical artifacts in computationally generated conformers. Emerging cross-modal frameworks pair sequences with 2D images (DV-IS \cite{zhang2024dual}), sequences with 2D graphs (MMCL \cite{gao2026mmcl}), 2D graphs with 3D geometry (GraphMVP \cite{liu2022pretraining}, AEGNN-M \cite{cai2025aegnn}), or fuse physical and chemical domains (Yang et al. \cite{yang2021deep}). However, no existing architecture systematically harmonizes all three orthogonal axes: 1D linguistic grammar, 2D hierarchical topological graphs, and 3D equivariant Euclidean geometry.
-
-\noindent\textbf{Flat Graph Topology and Meso-Scale Substructure Blindness.} Prevailing Message Passing Neural Networks (MPNNs) rely on iterative 1-hop atom-level message passing. As demonstrated in recent studies on multichannel substructures (MSGG \cite{wang2020molecular}) and property-guided dual-level relations (PG-DERN \cite{zhang2025property}), flat graph aggregation cannot effectively capture meso-scale functional groups (pharmacophoric motifs) or non-local positional isomerism (such as \textit{ortho}-, \textit{meta}-, and \textit{para}-substitutions on aromatic rings, conjugated polyenes, and fused ring systems). Deepening flat GNNs to bridge distant atoms inevitably triggers over-smoothing and the Weisfeiler-Lehman expressiveness bottleneck, collapsing unique functional group signals into indistinct, averaged node embeddings.
-
-\noindent\textbf{Rigid Static Fusion and Uniform Modality Reliance.} Existing multi-modal molecular models (e.g., MvMRL \cite{zhang2024mvmrl}, MMCL \cite{gao2026mmcl}) fuse representations via static vector concatenation or fixed attention layers. This uniform treatment fundamentally conflicts with the physical principles governing chemical properties: quantum electronic endpoints (e.g., HOMO-LUMO gap $\epsilon_{\text{gap}}$, dipole moments) depend almost exclusively on 3D spatial geometry and electron cloud distributions; conversely, thermodynamic aqueous solubility and membrane permeability are heavily influenced by 2D hydrogen bonding topologies, topological polar surface area (TPSA), and functional substructure motifs. A static fusion model cannot dynamically reweight modalities based on sample-specific chemical demands.
-
-\noindent\textbf{Absence of Calibrated Epistemic Uncertainty.} In high-throughput virtual screening, high-risk false positive predictions on structurally novel chemical matter waste enormous laboratory resources. Most molecular deep learning models output uncalibrated deterministic point predictions, unable to distinguish between aleatoric uncertainty (irreducible experimental assay noise) and epistemic uncertainty (the model's unfamiliarity with out-of-distribution chemical scaffolds). Without reliable confidence bounds, practitioners cannot discern whether a favorable prediction represents genuine bioactivity or out-of-domain hallucination \cite{soleimany2021image, hirschfeld2020uncertainty}.
-
-\noindent\textbf{Key Contributions of this Work.} To resolve these interconnected challenges in an integrated manner, we introduce \textbf{TriBioNode v2}, an end-to-end tri-modal hierarchical graph-spatial framework. The principal contributions of this work are summarized as follows:
-\begin{itemize}
-    \item \textbf{Unified Tri-Modal Chemical Architecture}: We formulate an integrated multi-view framework uniting: (1) a 1D pre-trained ChemBERTa chemical language Transformer, (2) a 2D Hierarchical Graph Encoder with 8-channel MSGG positional isomerism and BRICS Motif Transformers, and (3) a 3D $E(3)$-Equivariant Graph Neural Network (EGNN) with continuous Gaussian Radial Basis Function (RBF) distance kernels.
-    \item \textbf{Symmetric Tri-Modal Contrastive Alignment ($\mathcal{L}_{\text{CL}}$)}: We formulate a multi-view InfoNCE contrastive pre-regularization loss that mutually aligns the latent spaces of 1D, 2D, and 3D encoders, preventing representational collapse and maximizing cross-modal mutual information.
-    \item \textbf{Input-Dependent Dynamic Attention View Gating}: We develop a parameter-efficient gating network $\bm{\alpha}(\mathbf{x}) \in \Delta^2$ that dynamically computes sample-conditioned modality weights, coupled with a multi-head Cross-Modal Transformer fusion module that facilitates orthogonal error cancellation.
-    \item \textbf{Calibrated Epistemic Uncertainty Quantification}: We incorporate a Deep Ensemble architecture optimized with heteroscedastic Gaussian Negative Log-Likelihood (NLL), isolating epistemic variance via the Law of Total Variance to provide robust safeguards against out-of-distribution scaffold errors.
-    \item \textbf{Extensive Empirical Validation}: Benchmarked across 16 MoleculeNet and TDC datasets under rigorous Bemis-Murcko scaffold splitting, TriBioNode v2 establishes state-of-the-art results (95.6\% BBBP, 90.4\% BACE, 97.4\% ClinTox, 0.542 ESOL RMSE, 0.741 FreeSolv RMSE), outperforming prior single-view, dual-view, and multi-view architectures.
-\end{itemize}
+In this study, we present TriBioNode v2, a tri-modal deep learning framework for molecular property prediction that couples 1D SMILES sequences, 2D hierarchical functional-group graphs, and 3D spatial conformations. TriBioNode v2 processes each molecule through a pre-trained chemical language encoder, a hierarchical graph encoder with multi-channel ring links and functional-group motif nodes, and a 3D equivariant geometric encoder. A tri-modal contrastive loss maximizes consistency among the three views of the same molecule, a dynamic attention gate assigns view weights for each input molecule, and a five-model ensemble estimates epistemic uncertainty. Comparative experiments, ablation studies, and case analyses across 16 benchmark datasets show that each module contributes to prediction accuracy and that TriBioNode v2 generalizes reliably to new molecular scaffolds.
 
 % ==============================================================================
-% SECTION 2: RELATED WORK & COMPARATIVE LITERATURE REVIEW
+% SECTION 2: RELATED WORK
 % ==============================================================================
-\section{Related Work \& Comparative Literature Review}
+\section{Related Work}
 
-Molecular representation learning has progressed through several distinct methodological paradigms, transitioning from unimodal sequence and graph encoders to geometric networks and emerging multi-modal frameworks.
+Molecular representation learning has progressed from single-view sequence and graph encoders to 3D geometric networks and multi-view architectures that combine multiple chemical descriptions.
 
-\subsection{Unimodal Molecular Encoders: Sequence, Graph, and Geometric Inductive Biases}
+\subsection{Unimodal Molecular Encoders}
 
-Molecular deep learning models are fundamentally characterized by their underlying inductive biases. Sequence-based models interpret SMILES strings as chemical sentences \cite{weininger1988smiles}. Early architectures utilized Recurrent Neural Networks (RNNs) and Bidirectional LSTMs to capture token transition probabilities \cite{honda2019smiles}. With the advent of the Transformer \cite{vaswani2017attention}, self-supervised pre-training on unlabelled chemical corpora gained widespread traction. SMILES-BERT \cite{wang2019smiles} and ChemBERTa \cite{chithrananda2020chemberta} pre-trained BERT and RoBERTa backbones on tens of millions of SMILES strings via Masked Language Modeling (MLM), enabling networks to internalize chemical grammar, valency constraints, and functional group co-occurrences. MultiGran-SMILES \cite{jiang2022multigran} subsequently incorporated multi-granularity SMILES representations spanning atom tokens, functional groups, and whole-sequence motifs. Nevertheless, 1D sequence models flatten 3D stereochemical geometry and topological ring strain into linear strings, discarding continuous Euclidean spatial conformations.
+Each single-view molecular encoder is shaped by the format of its input representation. Sequence-based models treat SMILES strings as chemical text sentences \cite{weininger1988smiles}. Early sequence predictors used Recurrent Neural Networks (RNNs) and Bidirectional LSTMs to read character sequences in both directions \cite{honda2019smiles}. Following the introduction of the Transformer \cite{vaswani2017attention}, researchers pre-trained language models on tens of millions of unlabeled SMILES strings with Masked Language Modeling (MLM), where the model predicts masked tokens from context. SMILES-BERT \cite{wang2019smiles} and ChemBERTa \cite{chithrananda2020chemberta} learn chemical valency rules and common atom patterns from large text databases, and MultiGran-SMILES \cite{jiang2022multigran} reads SMILES strings at the atom, functional-group, and whole-molecule levels. Even so, 1D sequence models flatten 3D molecular shapes and ring strain into text strings and lose direct 3D interatomic distances.
 
-Graph Neural Networks (GNNs) represent molecules as planar 2D graphs $G=(V, E)$. Graph Convolutional Networks (GCN) \cite{kipf2017semi} and Graph Attention Networks (GAT) \cite{velickovic2018graph} aggregate features from 1-hop covalent neighbors. Directed Message Passing Neural Networks (D-MPNN) \cite{yang2019analyzing} mitigate message looping by passing information along directed covalent bonds, while GROVER \cite{rong2020self} scaled graph Transformers with self-supervised motif-level pre-training. However, standard atom-level MPNNs are fundamentally upper-bounded by the 1-Weisfeiler-Lehman (1-WL) graph isomorphism test \cite{xu2019powerful}. They cannot distinguish non-local positional isomers (\textit{ortho}/ \textit{meta}/ \textit{para} substitutions on aromatic rings) without excessive network depth, which triggers over-smoothing and over-squashing \cite{wang2020molecular}. Furthermore, standard flat atom-level graphs lack explicit abstractions for meso-scale functional motifs, retrosynthetic synthons, and pharmacophoric patterns \cite{yang2021fragat, zhang2025property, jiang2023pharmacophoric}.
+Graph Neural Networks (GNNs) represent molecules as 2D graphs $G=(V, E)$ with atom nodes $V$ and bond edges $E$. Graph Convolutional Networks (GCN) \cite{kipf2017semi} and Graph Attention Networks (GAT) \cite{velickovic2018graph} update each atom by aggregating features from its directly bonded 1-hop neighbors. Directed Message Passing Neural Networks (D-MPNN) \cite{yang2019analyzing} pass messages along directed bonds to prevent signal tottering across the same bond, while GROVER \cite{rong2020self} pre-trains graph Transformers on molecular subgraphs. Standard atom-level MPNNs are bounded by the 1-Weisfeiler-Lehman (1-WL) graph isomorphism test \cite{xu2019powerful}, so 1-hop message passing cannot easily distinguish non-local ring substitution patterns (\textit{ortho}, \textit{meta}, and \textit{para} isomers) without stacking many layers, which causes over-smoothing and over-squashing \cite{wang2020molecular}. Flat atom-by-atom graphs also do not group atoms into functional motifs or pharmacophores \cite{yang2021fragat, zhang2025property, jiang2023pharmacophoric}.
 
-To capture continuous spatial arrangements, 3D geometric networks operate on Cartesian atomic coordinates $\mathbf{R} \in \mathbb{R}^{N \times 3}$. SchNet \cite{schutt2018schnet} pioneered continuous-filter convolutions over interatomic Euclidean distances. DimeNet++ \cite{gasteiger2020directional} incorporated directional message passing using 2D spherical Bessel Fourier representations of bond angles, while TorchMD-NET \cite{tholke2022equivariant} established equivariant Transformers for molecular dynamics. Satorras et al. introduced $E(n)$-Equivariant Graph Neural Networks (EGNN) \cite{satorras2021en}, which achieve exact rotational and translational equivariance in $\mathbb{R}^3$ through scalar-coordinate message passing without computationally expensive spherical harmonics. Geometry-enhanced frameworks such as GEM \cite{fang2022geometry} and Uni-Mol \cite{zhou2023unimol} further demonstrated the benefit of 3D spatial self-supervised pre-training. However, purely geometric models depend heavily on the accuracy of computationally generated conformers and omit large-scale chemical language pre-training.
+To capture 3D molecular shape directly, geometric deep learning models take 3D Cartesian atomic coordinates $\mathbf{R} \in \mathbb{R}^{N \times 3}$ as input. SchNet \cite{schutt2018schnet} introduced continuous-filter convolutions over pairwise Euclidean distances between atoms. DimeNet++ \cite{gasteiger2020directional} added bond-angle directional message passing with spherical Bessel functions, and TorchMD-NET \cite{tholke2022equivariant} built equivariant Transformers for molecular dynamics simulations. Satorras et al. proposed $E(n)$-Equivariant Graph Neural Networks (EGNN) \cite{satorras2021en}, where rotating or translating a molecule in 3D space transforms its coordinate vectors identically while leaving scalar property predictions unchanged, avoiding expensive spherical harmonic calculations. Pre-trained 3D models such as GEM \cite{fang2022geometry} and Uni-Mol \cite{zhou2023unimol} show the value of 3D geometric features, but purely 3D models remain sensitive to inaccuracies in calculated conformer coordinates and do not use large-scale SMILES language pre-training.
 
-\subsection{Multi-Modal Cheminformatics and Cross-View Representation Learning}
+\subsection{Multi-Modal and Cross-View Representation Learning}
 
-To overcome the blind spots of unimodal representations, recent studies explore multi-modal and multi-view architectures. Cross-view frameworks such as GraphMVP \cite{liu2022pretraining} and MolCLR \cite{wang2022molecular} have demonstrated the value of contrastive mutual information maximization across 2D topology and 3D geometry, while Yang et al. \cite{yang2021deep} pioneered fusing physical and chemical representations. In \textbf{Table \ref{tab:lit_comparison}}, we provide a systematic comparative synthesis of the six foundational reference papers alongside cross-view benchmarks that directly informed the development of TriBioNode v2:
+Because each single-view encoder misses structural details captured by other views, recent studies combine multiple representations of a molecule. Cross-view models such as GraphMVP \cite{liu2022pretraining} and MolCLR \cite{wang2022molecular} use contrastive learning to align 2D graph topology with 3D geometry, while Yang et al. \cite{yang2021deep} combine physical descriptors with chemical graph features. Table \ref{tab:lit_comparison} compares TriBioNode v2 with six multi-view and substructure models from recent literature.
 
 \begin{table*}[t]
 \centering
-\caption{Systematic Comparative Synthesis Matrix of Foundational Literature vs. TriBioNode v2.}
+\caption{Comparison of Multi-View and Substructure Models with TriBioNode v2.}
 \label{tab:lit_comparison}
 \renewcommand{\arraystretch}{1.22}
 \setlength{\tabcolsep}{4pt}
@@ -143,22 +139,15 @@ To overcome the blind spots of unimodal representations, recent studies explore 
 \end{tabular}}
 \end{table*}
 
-\begin{enumerate}
-    \item \textbf{MSGG} (Wang et al., 2020) \cite{wang2020molecular}: Formulates a multichannel substructure graph that captures non-local positional isomerism (\textit{ortho}/ \textit{meta}/ \textit{para}) through multi-channel adjacency tensors, yet lacks chemical language pre-training and 3D spatial conformation.
-    \item \textbf{DV-IS / ISMol} (Zhang et al., 2024) \cite{zhang2024dual}: Fuses 2D rendered molecular images with 1D SMILES sequences via Vision Transformers and cross-layer attention, but introduces pixel-rendering artifacts and omits explicit chemical bond topologies and 3D coordinates.
-    \item \textbf{MvMRL} (Zhang et al., 2024) \cite{zhang2024mvmrl}: Combines a shallow TextCNN (1D SMILES), a multiscale GAT (2D graph), and Morgan fingerprints via sequential cross-attention. However, it relies on a shallow linguistic encoder and completely ignores 3D spatial geometry.
-    \item \textbf{AEGNN-M} (Cai et al., 2025) \cite{cai2025aegnn}: Fuses 2D topological graphs with an $E(3)$-equivariant spatial network via spatial multi-head attention, but incurs high computational latency and discards large-scale chemical language pre-training.
-    \item \textbf{PG-DERN} (Zhang et al., 2025) \cite{zhang2025property}: Leverages BRICS retrosynthetic fragmentation to build hierarchical node-subgraph relation networks, yet remains restricted to 2D planar topology.
-    \item \textbf{MMCL} (Gao, 2026) \cite{gao2026mmcl}: Introduces a dual-modal contrastive learning objective (InfoNCE) pairing 1D SMILES and 2D molecular graphs, but relies on static concatenation and lacks 3D spatial conformer representations.
-\end{enumerate}
+Among the methods in Table \ref{tab:lit_comparison}, MSGG \cite{wang2020molecular} builds an 8-channel substructure graph that records \textit{ortho}, \textit{meta}, and \textit{para} ring positions through multi-channel adjacency matrices, but it omits 1D language pre-training and 3D molecular coordinates. DV-IS \cite{zhang2024dual} combines 2D rendered molecule drawings with 1D SMILES strings using Vision Transformers and cross-layer attention, though image pixels can introduce drawing artifacts and omit explicit bond graphs and 3D coordinates. Similarly, MvMRL \cite{zhang2024mvmrl} fuses a shallow 1D TextCNN on SMILES strings, a multi-scale 2D GAT graph encoder, and Morgan circular fingerprints through sequential cross-attention, without a pre-trained language backbone or 3D spatial geometry.
 
-TriBioNode v2 systematically resolves the shortcomings of these six architectures by uniting 1D pre-trained language, 2D multi-scale hierarchical graphs with 8-channel MSGG isomerism and BRICS motifs, and 3D $E(3)$-equivariant spatial conformers with dynamic attention gating.
+Other recent architectures pair 2D graphs with 3D conformers or fragment subgraphs. AEGNN-M \cite{cai2025aegnn} combines 2D molecular graphs with a 3D $E(3)$-equivariant spatial network using multi-head attention, but it omits pre-trained 1D chemical language representations. PG-DERN \cite{zhang2025property} uses BRICS chemical fragmentation rules to build a two-level atom-and-motif graph network, yet stays within 2D graph topology without 1D language or 3D geometry. MMCL \cite{gao2026mmcl} aligns 1D sequence embeddings with 2D BRICS hierarchical graph embeddings using an InfoNCE contrastive loss, but it concatenates the views with fixed weights and omits 3D conformers. TriBioNode v2 addresses these gaps by combining 1D pre-trained ChemBERTa language features, 2D multi-scale graphs with 8-channel MSGG isomerism and BRICS motifs, and 3D $E(3)$-equivariant conformers through input-dependent dynamic attention gating.
 
-\subsection{Epistemic Uncertainty Quantification in Safety-Critical Screening}
+\subsection{Epistemic Uncertainty Quantification in Virtual Screening}
 
-Predictive uncertainty in molecular machine learning comprises two distinct components \cite{kendall2017uncertainties}: aleatoric uncertainty, arising from stochastic experimental assay noise and biological variation; and epistemic uncertainty, reflecting model parameter uncertainty caused by sparse training data in unfamiliar regions of chemical space. In drug discovery, virtual screening libraries often contain chemical scaffolds structurally distinct from the training set (out-of-distribution, OOD). Standard deep networks tend to produce overconfident, erroneous predictions on OOD molecules.
+Prediction uncertainty in molecular machine learning has two sources \cite{kendall2017uncertainties}: aleatoric uncertainty, which comes from measurement noise in laboratory assays, and epistemic uncertainty, which reflects how unfamiliar the model is with a molecule when similar structures were scarce in the training data. In large-scale virtual screening, many candidate molecules have novel ring scaffolds (out-of-distribution, or OOD, structures) that differ from the training set. Standard neural networks output single-number predictions even on unfamiliar scaffolds, which can produce false positives.
 
-Approaches to uncertainty estimation include Monte Carlo Dropout \cite{kendall2017uncertainties}, Bayesian Neural Networks (BNNs), Evidential Deep Learning \cite{soleimany2021image}, and Deep Ensembles \cite{lakshminarayanan2017simple}. As highlighted by Hirschfeld et al. \cite{hirschfeld2020uncertainty}, while Monte Carlo Dropout and evidential approaches often underestimate epistemic dispersion under non-trivial chemical scaffold shifts, Deep Ensembles trained with heteroscedastic Gaussian Negative Log-Likelihood (NLL) deliver consistent empirical calibration and robustness to out-of-distribution shifts. In TriBioNode v2, we incorporate a variance-decomposed Deep Ensemble head, isolating epistemic variance to flag out-of-distribution chemical matter reliably.
+Common methods for estimating uncertainty include Monte Carlo Dropout \cite{kendall2017uncertainties}, Bayesian Neural Networks (BNNs), Evidential Deep Learning \cite{soleimany2021image}, and Deep Ensembles \cite{lakshminarayanan2017simple}. Hirschfeld et al. \cite{hirschfeld2020uncertainty} showed that Monte Carlo Dropout and single-pass evidential networks often underestimate uncertainty on new chemical scaffolds, whereas Deep Ensembles trained with Gaussian Negative Log-Likelihood (NLL) give better-calibrated uncertainty estimates under scaffold shifts. TriBioNode v2 therefore uses a five-member Deep Ensemble head that separates epistemic variance from experimental noise so researchers can flag unfamiliar molecules.
 
 % ==============================================================================
 % SECTION 3: METHODOLOGY
@@ -167,16 +156,20 @@ Approaches to uncertainty estimation include Monte Carlo Dropout \cite{kendall20
 
 \begin{figure*}[!t]
     \centering
-    \includegraphics[width=\textwidth,height=0.32\textheight,keepaspectratio]{../figures/new_arc_2.jpeg}
-    \caption{Comprehensive architectural workflow of TriBioNode v2. Input molecular SMILES strings are simultaneously decomposed into (View 1) 1D chemical language sequences encoded by ChemBERTa, (View 2) 2D hierarchical graphs combining 8-channel MSGG positional tensors, BRICS motif Transformers, and ECFP4 fingerprints, and (View 3) 3D force-field-optimized conformers encoded by an $E(3)$-equivariant EGNN with continuous Gaussian RBF kernels. Embeddings are harmonized via Tri-Modal InfoNCE contrastive regularization ($\mathcal{L}_{\text{CL}}$), dynamically weighted via an input-dependent gating network $\bm{\alpha}(\mathbf{x})$, fused through a Cross-Modal Transformer, and passed to a Deep Ensemble uncertainty prediction head.}
+    \IfFileExists{figures/new_arc_2.png}{%
+      \safeincludegraphics[width=\textwidth,height=0.32\textheight,keepaspectratio]{new_arc_2.png}%
+    }{%
+      \safeincludegraphics[width=\textwidth,height=0.32\textheight,keepaspectratio]{new_arc_2.jpeg}%
+    }
+    \caption{Architectural workflow of TriBioNode v2. Input molecular SMILES strings are parsed into (View 1) 1D chemical language sequences encoded by ChemBERTa, (View 2) 2D hierarchical graphs combining 8-channel MSGG positional tensors, BRICS motif Transformers, and ECFP4 fingerprints, and (View 3) 3D force-field-relaxed conformers encoded by an $E(3)$-equivariant EGNN with Gaussian RBF kernels. Embeddings are aligned with Tri-Modal InfoNCE contrastive loss ($\mathcal{L}_{\text{CL}}$), weighted by an input-dependent gating network $\bm{\alpha}(\mathbf{x})$, fused through a Cross-Modal Transformer, and passed to a Deep Ensemble uncertainty prediction head.}
     \label{fig:architecture}
 \end{figure*}
 
-The complete architecture of \textbf{TriBioNode v2} is illustrated in \textbf{Figure \ref{fig:architecture}}. The framework systematically coordinates three modality-specific encoders, a tri-modal contrastive alignment module, an input-dependent dynamic attention gating network, a cross-modal Transformer fusion layer, and a deep ensemble epistemic uncertainty prediction head.
+Figure \ref{fig:architecture} shows the workflow of TriBioNode v2. For each input molecule, TriBioNode v2 encodes the structure through three encoders (View 1 for 1D text sequences, View 2 for 2D hierarchical graphs, and View 3 for 3D spatial conformers), aligns the three vectors with a tri-modal contrastive loss, weights and combines them through a dynamic attention gate and Cross-Modal Transformer, and predicts both the target property and its epistemic uncertainty with a Deep Ensemble head.
 
 \subsection{View 1: 1D Chemical Language Transformer Encoder}
 
-Given a molecular SMILES sequence $S = (t_1, t_2, \dots, t_L)$ of token length $L$, chemical tokens are extracted via Byte-Pair Encoding (BPE). Building on the chemical language modeling principles of SMILES-BERT \cite{wang2019smiles} and MultiGran-SMILES \cite{jiang2022multigran}, the token sequence is combined with learned positional encodings and fed into a 12-layer pre-trained ChemBERTa Transformer backbone \cite{chithrananda2020chemberta}:
+Given a molecular SMILES string $S = (t_1, t_2, \dots, t_L)$ of $L$ tokens extracted by Byte-Pair Encoding (BPE), View 1 reads the linear chemical formula as a sequence of text tokens. Following SMILES-BERT \cite{wang2019smiles} and MultiGran-SMILES \cite{jiang2022multigran}, each token embedding $\mathbf{e}_{\text{tok}}(t_i)$ is added to a learned position embedding $\mathbf{e}_{\text{pos}}(i)$ and passed through a 12-layer pre-trained ChemBERTa Transformer backbone \cite{chithrananda2020chemberta}:
 \begin{equation}
 \mathbf{H}_{\text{seq}}^{(0)} = \left[\mathbf{e}_{\text{tok}}(t_i) + \mathbf{e}_{\text{pos}}(i)\right]_{i=1}^L \in \mathbb{R}^{L \times d_{\text{model}}}
 \label{eq:seq_emb}
@@ -185,158 +178,160 @@ Given a molecular SMILES sequence $S = (t_1, t_2, \dots, t_L)$ of token length $
 \mathbf{H}_{\text{seq}}^{(l)} = \text{TransformerLayer}\left(\mathbf{H}_{\text{seq}}^{(l-1)}\right), \quad l \in \{1, \dots, 12\}
 \label{eq:seq_prop}
 \end{equation}
-where $d_{\text{model}} = 768$. Global sequence pooling across token positions produces a pooled sequence representation:
+where the hidden dimension is $d_{\text{model}} = 768$. Averaging the final-layer token vectors across all $L$ positions gives a sequence summary vector:
 \begin{equation}
 \overline{\mathbf{H}}_{\text{seq}} = \frac{1}{L} \sum_{i=1}^L \mathbf{H}_{\text{seq}, i}^{(12)} \in \mathbb{R}^{d_{\text{model}}}
+\label{eq:seq_mean}
 \end{equation}
-which is projected into the shared latent space $d_h = 256$ via Layer Normalization and linear transformation:
+which is projected into the shared 256-dimensional representation space ($d_h = 256$) using a linear layer and Layer Normalization:
 \begin{equation}
 \mathbf{h}_{\text{seq}} = \text{LayerNorm}\left(\mathbf{W}_{\text{seq}} \overline{\mathbf{H}}_{\text{seq}} + \mathbf{b}_{\text{seq}}\right) \in \mathbb{R}^{d_h}
 \label{eq:seq_pool}
 \end{equation}
-As illustrated in \textbf{Figure \ref{fig:view1_rep}}, self-attention saliency maps reveal that the language encoder concentrates attention on polar heteroatoms ($\text{-OH}$, $\text{-Cl}$, $\text{N}$) and branching ring closures.
+As shown in Figure \ref{fig:view1_rep}, the self-attention weights of the View 1 language encoder concentrate on polar heteroatoms ($\text{-OH}$, $\text{-Cl}$, $\text{N}$) and ring-closure branches that affect solubility and bioactivity.
 
 \begin{figure*}[!t]
     \centering
-    \includegraphics[width=\textwidth,height=0.32\textheight,keepaspectratio]{../figures/view1_chemical_language_grammar.png}
-    \caption{Visual representation of View 1: 1D Chemical Language \& Grammar (ChemBERTa Transformer). For three structurally diverse benchmark molecules (Fenarimol analog, Spiro-Hydantoin complex, and Anthanthrene PAH), the tokenized SMILES sequence stream is displayed alongside normalized self-attention saliency distributions, highlighting how the chemical language model concentrates attention on polar heteroatoms ($\text{-OH}$, $\text{-Cl}$, $\text{N}$) and branching ring closures. The resulting 128-dimensional latent signal vector $\mathbf{h}_{v1} \in \mathbb{R}^{128}$ is visualized as an $8 \times 16$ attention-head matrix alongside unimodal prediction metrics.}
+    \safeincludegraphics[width=\textwidth,height=0.32\textheight,keepaspectratio]{view1_chemical_language_grammar.png}
+    \caption{View 1: 1D Chemical Language and Grammar (ChemBERTa Transformer). For three benchmark molecules (Fenarimol analog, Spiro-Hydantoin complex, and Anthanthrene PAH), the tokenized SMILES sequence stream is shown alongside normalized self-attention saliency distributions, where the chemical language model focuses attention on polar heteroatoms ($\text{-OH}$, $\text{-Cl}$, $\text{N}$) and ring-closure tokens. The 128-dimensional latent signal vector $\mathbf{h}_{v1} \in \mathbb{R}^{128}$ is plotted as an $8 \times 16$ attention-head matrix next to single-view prediction metrics.}
     \label{fig:view1_rep}
 \end{figure*}
 
-\subsection{View 2: 2D Multi-Scale Hierarchical Graph \& Substructure Encoder}
+\subsection{View 2: 2D Multi-Scale Hierarchical Graph Encoder}
 
-View 2 explicitly models molecular topology across two structural tiers: atom-level message passing with multichannel positional isomerism, and motif-level bipartite fragment attention (\textbf{Figure \ref{fig:view2_rep}}).
+View 2 models 2D chemical bonding at two structural scales: individual atoms linked by multi-channel ring relationships, and larger functional-group motifs connected in a bipartite graph (Figure \ref{fig:view2_rep}).
 
-\noindent\textbf{Atom-Level Message Passing with 8-Channel MSGG Positional Isomerism.} Let $G = (V, E)$ denote the molecular graph with $N = |V|$ heavy atoms and $|E|$ covalent bonds. Each atom $i \in V$ is represented by a 71-dimensional physicochemical feature vector $\mathbf{x}_i \in \mathbb{R}^{71}$ (atomic number, hybridization state, aromaticity, formal charge, implicit valence, chiral tag). Covalent bonds $(i, j) \in E$ are assigned 10-dimensional edge attributes $\mathbf{e}_{ij} \in \mathbb{R}^{10}$.
-
-To capture non-local positional isomerism and conjugated ring paths \cite{wang2020molecular}, we construct an 8-channel Multichannel Substructure Tensor $\mathbf{A} \in \mathbb{R}^{N \times N \times 8}$, where each channel $c \in \{1, \dots, 8\}$ corresponds to: (1) \textit{Ortho}-ring substitutions, (2) \textit{Meta}-ring substitutions, (3) \textit{Para}-ring substitutions, (4) Fused ring junctions, (5) Spiro ring junctions, (6) Bridged ring systems, (7) Conjugated $\pi$-electron paths, and (8) Aliphatic covalent bonds.
-
-The atom-level message aggregation at layer $l$ is formulated as:
+Let $G = (V, E)$ represent the 2D molecular graph with $N = |V|$ heavy atoms and $|E|$ covalent bonds. Each atom $i \in V$ starts with a 71-dimensional chemical feature vector $\mathbf{x}_i \in \mathbb{R}^{71}$ encoding its atomic number, hybridization state, aromaticity, formal charge, implicit valence, and chirality tag, while each covalent bond $(i, j) \in E$ has a 10-dimensional bond feature vector $\mathbf{e}_{ij} \in \mathbb{R}^{10}$. Standard 2D graph networks pass messages only along direct 1-hop bonds, making it difficult to distinguish isomers where substituents sit at different positions on the same ring. Following the Multichannel Substructure Graph (MSGG) design \cite{wang2020molecular}, View 2 builds an 8-channel connectivity tensor $\mathbf{A} \in \mathbb{R}^{N \times N \times 8}$ that links atoms across eight structural relationships $c \in \{1, \dots, 8\}$: (1) \textit{ortho} ring positions (1,2-substitution), (2) \textit{meta} ring positions (1,3-substitution), (3) \textit{para} ring positions (1,4-substitution), (4) fused ring junctions, (5) spiro ring junctions (two rings sharing one atom), (6) bridged ring systems, (7) conjugated $\pi$-electron paths, and (8) standard aliphatic covalent bonds. At graph layer $l$, each atom $i$ gathers messages across all eight channels and updates its hidden state $\mathbf{h}_i^{(l)}$ through a Gated Recurrent Unit (GRU):
 \begin{equation}
 \mathbf{m}_i^{(l)} = \sum_{c=1}^8 \sum_{j \in \mathcal{N}_c(i)} \mathbf{A}_{ij, c} \cdot \text{MLP}_c^{(l)}\left(\left[\mathbf{h}_i^{(l)} \parallel \mathbf{h}_j^{(l)} \parallel \mathbf{e}_{ij}\right]\right)
 \label{eq:msgg_msg}
 \end{equation}
 \begin{equation}
 \mathbf{h}_i^{(l+1)} = \text{GRU}\left(\mathbf{h}_i^{(l)}, \mathbf{m}_i^{(l)}\right)
-\label{eq:msgg_update}
+\label{eq:msgg_gru}
 \end{equation}
-where $\parallel$ denotes concatenation, and $\mathcal{N}_c(i)$ denotes the set of atoms connected to atom $i$ under channel $c$.
+where $\parallel$ denotes vector concatenation and $\mathcal{N}_c(i)$ is the set of neighbor atoms connected to atom $i$ in channel $c$.
 
-\noindent\textbf{BRICS Motif-Level Bipartite Fragment Transformer.} Molecules are fragmented into chemically meaningful functional groups $M = \{m_1, m_2, \dots, m_K\}$ using Breaking of Retrosynthetically Interesting Chemical Substructures (BRICS) rules \cite{degen2008art, yang2021fragat, zhang2025property}. In line with Structure-Aware Transformers (SAT) \cite{chen2022structure}, a bipartite incidence matrix $\mathbf{B} \in \mathbb{R}^{N \times K}$ maps atoms to motifs ($B_{ik} = 1$ if atom $i \in m_k$). Initial motif representations are pooled from their constituent atoms and updated via Multi-Head Self-Attention (MHA):
+To represent multi-atom chemical building blocks directly, View 2 also decomposes each molecule into $K$ functional-group fragments $M = \{m_1, m_2, \dots, m_K\}$ using Breaking of Retrosynthetically Interesting Chemical Substructures (BRICS) cleavage rules \cite{degen2008art, yang2021fragat, zhang2025property}. Following Structure-Aware Transformers (SAT) \cite{chen2022structure}, an atom-to-motif membership matrix $\mathbf{B} \in \mathbb{R}^{N \times K}$ records which atoms belong to which motif ($B_{ik} = 1$ if atom $i$ is in motif $m_k$, and $0$ otherwise). Each motif vector $\mathbf{u}_k^{(0)}$ is initialized by averaging the final atom vectors of its member atoms and is updated across motifs using Multi-Head Self-Attention (MHA):
 \begin{equation}
 \mathbf{u}_k^{(0)} = \frac{1}{\sum_{i=1}^N B_{ik}} \sum_{i=1}^N B_{ik} \mathbf{h}_i^{(L_{\text{atom}})}
-\label{eq:motif_init}
+\label{eq:motif_pool}
 \end{equation}
 \begin{equation}
 \mathbf{U}^{(l+1)} = \text{MHA}\left(\mathbf{U}^{(l)}\mathbf{W}_Q, \mathbf{U}^{(l)}\mathbf{W}_K, \mathbf{U}^{(l)}\mathbf{W}_V\right)
 \label{eq:motif_attn}
 \end{equation}
 
-\noindent\textbf{Hierarchical Multi-Scale Graph Readout and Integration.} The unified 2D graph representation is constructed by hierarchically pooling atom-level and motif-level embeddings across the molecular graph:
+View 2 then averages the atom-level vectors into $\mathbf{h}_{\text{atom}}$ and the motif-level vectors into $\mathbf{h}_{\text{motif}}$, concatenates them into $\mathbf{h}_{\text{hier}} = [\mathbf{h}_{\text{atom}} \parallel \mathbf{h}_{\text{motif}}] \in \mathbb{R}^{2d_h}$, and projects the combined vector into the shared 256-dimensional space:
 \begin{equation}
 \mathbf{h}_{\text{atom}} = \frac{1}{N}\sum_{i=1}^N \mathbf{h}_i^{(L_{\text{atom}})}, \quad \mathbf{h}_{\text{motif}} = \frac{1}{K}\sum_{k=1}^K \mathbf{u}_k^{(L_{\text{motif}})}
+\label{eq:graph_readout}
 \end{equation}
 \begin{equation}
 \mathbf{h}_{\text{graph}} = \text{LayerNorm}\left(\mathbf{W}_{\text{graph}} \mathbf{h}_{\text{hier}} + \mathbf{b}_{\text{graph}}\right) \in \mathbb{R}^{d_h}
-\label{eq:graph_pool}
+\label{eq:graph_final}
 \end{equation}
-where $\mathbf{h}_{\text{hier}} = [\mathbf{h}_{\text{atom}} \parallel \mathbf{h}_{\text{motif}}] \in \mathbb{R}^{2d_h}$. This formulation ensures that View 2 captures topological connectivity across both micro-scale atoms and meso-scale functional motifs.
+Combining atom-level MSGG channels with motif-level attention allows $\mathbf{h}_{\text{graph}}$ to retain both local bond connectivity and functional group structure.
 
 \begin{figure*}[!t]
     \centering
-    \includegraphics[width=\textwidth,height=0.32\textheight,keepaspectratio]{../figures/view2_hierarchical_graph_motifs.png}
-    \caption{Visual representation of View 2: 2D Hierarchical Atom-Motif Graph. Molecular graphs are segmented into color-coded BRICS functional motifs (e.g., 4-chlorophenyl, pyrimidine, tertiary carbinol core), contractable into high-level motif super-nodes. The 8-dimensional MSGG joint channels encode multi-scale interface features including bond orders, ring confinement, $\pi$-conjugation, hybridization pairs ($sp^2-sp^2$, $sp^2-sp^3$), and topological distances. The 128-dimensional pooled graph representation $\mathbf{h}_{v2}$ is displayed alongside unimodal evaluation metrics.}
+    \safeincludegraphics[width=\textwidth,height=0.32\textheight,keepaspectratio]{view2_hierarchical_graph_motifs.png}
+    \caption{View 2: 2D Hierarchical Atom-Motif Graph. Molecular graphs are partitioned into color-coded BRICS functional motifs (4-chlorophenyl, pyrimidine, tertiary carbinol core) and pooled into motif super-nodes. The 8-channel MSGG tensor encodes bond orders, ring confinement, $\pi$-conjugation, hybridization pairs ($sp^2-sp^2$, $sp^2-sp^3$), and topological distances. The 128-dimensional pooled graph vector $\mathbf{h}_{v2}$ is shown alongside single-view evaluation metrics.}
     \label{fig:view2_rep}
 \end{figure*}
 
-\subsection{View 3: 3D Spatial Conformer \texorpdfstring{$E(3)$}{E(3)}-Equivariant EGNN Encoder}
+\subsection{View 3: 3D Spatial Conformer EGNN Encoder}
 
-For each molecule, 3D Cartesian coordinates $\mathbf{R} = [\mathbf{r}_1, \dots, \mathbf{r}_N]^T \in \mathbb{R}^{N \times 3}$ are initialized via Distance Geometry with Experimental-Torsion Knowledge (ETKDGv3) and energy-minimized using the Merck Molecular Force Field (MMFF94) \cite{halgren1996merck}.
+To represent 3D molecular shape, View 3 generates initial 3D Cartesian coordinates $\mathbf{R} = [\mathbf{r}_1, \dots, \mathbf{r}_N]^T \in \mathbb{R}^{N \times 3}$ for all $N$ atoms using RDKit's Experimental-Torsion Distance Geometry (ETKDGv3) algorithm and relaxes the geometry with the Merck Molecular Force Field (MMFF94) \cite{halgren1996merck}.
 
-To preserve physical invariance to 3D rotations and translations, View 3 employs an $E(3)$-Equivariant Graph Neural Network (EGNN) \cite{satorras2021en, cai2025aegnn}, incorporating continuous spatial distance principles from GEM \cite{fang2022geometry} and TorchMD-NET \cite{tholke2022equivariant} (\textbf{Figure \ref{fig:view3_rep}}). Continuous interatomic Euclidean distances $d_{ij} = \|\mathbf{r}_i - \mathbf{r}_j\|_2$ are expanded via continuous Gaussian Radial Basis Functions (RBF):
+A molecule's physical properties stay unchanged when the molecule is rotated, reflected, or translated in 3D space, a symmetry known as $E(3)$ invariance. View 3 preserves this symmetry using an $E(3)$-Equivariant Graph Neural Network (EGNN) \cite{satorras2021en, cai2025aegnn} with smooth distance features \cite{fang2022geometry, tholke2022equivariant} (Figure \ref{fig:view3_rep}). First, the Euclidean distance $d_{ij} = \|\mathbf{r}_i - \mathbf{r}_j\|_2$ between each pair of atoms $(i, j)$ is expanded across $K_{\text{RBF}} = 32$ Gaussian Radial Basis Function (RBF) kernels spaced evenly from $0$ to $10\text{ \AA}$:
 \begin{equation}
 \mathbf{e}_{ij}^{\text{RBF}} = \left[\exp\left(-\gamma (d_{ij} - \mu_k)^2\right)\right]_{k=1}^{K_{\text{RBF}}}, \quad \mu_k \in [0, 10]\text{ \AA}
-\label{eq:rbf_kernel}
+\label{eq:rbf}
 \end{equation}
-where $K_{\text{RBF}} = 32$ Gaussian centers spaced uniformly between 0 and 10 \AA.
-
-The $l$-th equivariant layer iteratively updates both node scalar states $\mathbf{s}_i$ and coordinate vectors $\mathbf{r}_i$:
+Each equivariant layer $l$ updates the rotation-invariant atom feature vector $\mathbf{s}_i^{(l)}$ and the 3D coordinate vector $\mathbf{r}_i^{(l)}$:
 \begin{equation}
 \mathbf{m}_{ij}^{(l)} = \phi_m\left(\mathbf{s}_i^{(l)}, \mathbf{s}_j^{(l)}, \mathbf{e}_{ij}^{\text{RBF}}, \mathbf{e}_{ij}^{\text{bond}}\right)
+\label{eq:egnn_msg}
 \end{equation}
 \begin{equation}
 \mathbf{r}_i^{(l+1)} = \mathbf{r}_i^{(l)} + \frac{1}{N-1} \sum_{j \neq i} (\mathbf{r}_i^{(l)} - \mathbf{r}_j^{(l)}) \cdot \phi_r\left(\mathbf{m}_{ij}^{(l)}\right)
+\label{eq:egnn_coord}
 \end{equation}
 \begin{equation}
 \mathbf{s}_i^{(l+1)} = \mathbf{s}_i^{(l)} + \phi_s\left(\mathbf{s}_i^{(l)}, \sum_{j \neq i} \mathbf{m}_{ij}^{(l)}\right)
+\label{eq:egnn_node}
 \end{equation}
-where $\phi_m, \phi_r, \phi_s$ denote multi-layer perceptrons. Defining the mean pooled scalar state as $\overline{\mathbf{s}} = \frac{1}{N} \sum_{i=1}^N \mathbf{s}_i^{(L_{\text{3D}})} \in \mathbb{R}^{d_s}$, the coordinate-invariant 3D conformer embedding is obtained via:
+where $\phi_m, \phi_r,$ and $\phi_s$ are multi-layer perceptrons (MLPs). Averaging the final scalar atom states $\overline{\mathbf{s}} = \frac{1}{N} \sum_{i=1}^N \mathbf{s}_i^{(L_{\text{3D}})} \in \mathbb{R}^{d_s}$ and applying a linear projection with Layer Normalization produces the rotation-invariant 3D conformer embedding:
 \begin{equation}
 \mathbf{h}_{\text{conf}} = \text{LayerNorm}\left(\mathbf{W}_{\text{conf}} \overline{\mathbf{s}} + \mathbf{b}_{\text{conf}}\right) \in \mathbb{R}^{d_h}
-\label{eq:conf_pool}
+\label{eq:conf_final}
 \end{equation}
-As shown in the Multi-View Complementarity Matrix (\textbf{Figure \ref{fig:complementarity}}), View 3 exhibits low feature cross-correlation with Views 1 and 2, confirming that spatial conformations supply non-redundant predictive signals.
 
 \begin{figure*}[!t]
     \centering
-    \includegraphics[width=\textwidth,height=0.32\textheight,keepaspectratio]{../figures/view3_3d_spatial_equivariant_conformer.png}
-    \caption{Visual representation of View 3: 3D Spatial Equivariant Conformer ($E(3)$-EGNN). (Left) 3D ball-and-stick spatial conformer geometries optimized via ETKDGv3 and MMFF94 force field. (Center) All-to-all pairwise interatomic Euclidean distance field $D_{ij} = \|\mathbf{x}_i - \mathbf{x}_j\|_2$ (expanded via Gaussian RBF kernels $\mu_k \in [0, 10]\text{ \AA}$) providing complete spatial coordinate metrics ($R_g$, 3D span) with a dedicated distance scale. (Right) The coordinate-invariant 128-dimensional pooled conformer representation vector $\mathbf{h}_{v3} \in \mathbb{R}^{128}$ displayed alongside unimodal evaluation metrics.}
+    \safeincludegraphics[width=\textwidth,height=0.32\textheight,keepaspectratio]{view3_3d_spatial_equivariant_conformer.png}
+    \caption{View 3: 3D Spatial Equivariant Conformer ($E(3)$-EGNN). (Left) 3D ball-and-stick conformer geometries relaxed with ETKDGv3 and the MMFF94 force field. (Center) Pairwise interatomic Euclidean distance matrix $D_{ij} = \|\mathbf{x}_i - \mathbf{x}_j\|_2$ (expanded across Gaussian RBF kernels $\mu_k \in [0, 10]\text{ \AA}$) with spatial radius of gyration ($R_g$) and 3D span. (Right) The rotation-invariant 128-dimensional pooled conformer vector $\mathbf{h}_{v3} \in \mathbb{R}^{128}$ shown alongside single-view evaluation metrics.}
     \label{fig:view3_rep}
 \end{figure*}
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=\columnwidth]{../figures/07_multiview_complementarity_matrix.png}
-    \caption{Multi-View Complementarity Matrix illustrating Pearson cross-correlation and mutual information metrics between 1D ChemBERTa sequence tokens, 2D Hierarchical MSGG graph features, and 3D EGNN spatial conformer invariants. The low inter-view feature redundancy confirms high orthogonal information content across the three views.}
-    \label{fig:complementarity}
+    \safeincludegraphics[width=\columnwidth]{07_multiview_complementarity_matrix.png}
+    \caption{Multi-View Complementarity Matrix showing Pearson cross-correlation and mutual information between 1D ChemBERTa sequence tokens, 2D Hierarchical MSGG graph features, and 3D EGNN spatial conformer invariants.}
+    \label{fig:complementarity_matrix}
 \end{figure}
 
-\subsection{Multi-Modal Tri-View Contrastive Alignment \texorpdfstring{($\mathcal{L}_{\text{CL}}$)}{(L\_CL)}}
+In the Multi-View Complementarity Matrix (Figure \ref{fig:complementarity_matrix}), the 3D conformer vector $\mathbf{h}_{\text{conf}}$ shows low correlation with the 1D sequence vector $\mathbf{h}_{\text{seq}}$ and the 2D graph vector $\mathbf{h}_{\text{graph}}$, indicating that 3D geometry adds spatial information not present in 1D text or 2D bonds.
 
-To align the latent spaces of the three modality encoders prior to downstream fusion, we formulate a symmetric Tri-Modal InfoNCE contrastive regularization loss \cite{oord2018representation, liu2022pretraining, wang2022molecular, gao2026mmcl}. For a minibatch of $B$ molecules with $\ell_2$-normalized representations $\overline{\mathbf{h}} = \mathbf{h} / \|\mathbf{h}\|_2$, pairwise cross-view alignment is enforced across all three view pairs $(u, v) \in \{(\text{seq}, \text{graph}), (\text{seq}, \text{conf}), (\text{graph}, \text{conf})\}$:
+\subsection{Multi-Modal Contrastive Alignment ($\mathcal{L}_{\text{CL}}$)}
+
+Before fusing the three views, TriBioNode v2 aligns their representation spaces with a symmetric Tri-Modal InfoNCE contrastive loss \cite{oord2018representation, liu2022pretraining, wang2022molecular, gao2026mmcl}. This objective pulls the 1D sequence vector, 2D graph vector, and 3D conformer vector of the same molecule together while pushing vectors from different molecules in the batch apart. Given a minibatch of $B$ molecules with unit-normalized vectors $\overline{\mathbf{h}} = \mathbf{h} / \|\mathbf{h}\|_2$, we compute the InfoNCE loss across all three view pairs $(u, v) \in \{(\text{seq}, \text{graph}), (\text{seq}, \text{conf}), (\text{graph}, \text{conf})\}$:
 \begin{equation}
 \ell(u, v) = -\frac{1}{B} \sum_{i=1}^B \log \frac{\exp\left(\overline{\mathbf{h}}_u^{(i)} \cdot \overline{\mathbf{h}}_v^{(i)} / \tau\right)}{\sum_{j=1}^B \exp\left(\overline{\mathbf{h}}_u^{(i)} \cdot \overline{\mathbf{h}}_v^{(j)} / \tau\right)}
+\label{eq:infonce_pair}
 \end{equation}
 \begin{equation}
 \mathcal{L}_{\text{CL}} = \frac{1}{6} \sum_{u \neq v} \left(\ell(u, v) + \ell(v, u)\right)
-\label{eq:contrastive_loss}
+\label{eq:infonce_total}
 \end{equation}
-where $\tau = 0.07$ is the temperature hyperparameter. This symmetric formulation maximizes mutual information between modalities while penalizing representational collapse.
+where $\tau = 0.07$ is the temperature parameter. Averaging across all six directed view pairs keeps all three encoders aligned during training.
 
-\subsection{Dynamic Attention View Gating \& Cross-Modal Transformer Fusion}
+\subsection{Dynamic Attention View Gating and Cross-Modal Fusion}
 
-Rather than enforcing static vector concatenation, TriBioNode v2 dynamically computes input-dependent modality weights conditioned on the molecular structure:
+For each compound, TriBioNode v2 uses a Dynamic Attention View Gating network that reads the concatenated view vectors and computes three non-negative routing weights $\bm{\alpha} = [\alpha_{\text{seq}}, \alpha_{\text{graph}}, \alpha_{\text{conf}}]^T$ that sum to $1$:
 \begin{equation}
 \mathbf{g} = \mathbf{W}_{g, 2} \text{ReLU}\left(\mathbf{W}_{g, 1} [\mathbf{h}_{\text{seq}} \parallel \mathbf{h}_{\text{graph}} \parallel \mathbf{h}_{\text{conf}}] + \mathbf{b}_{g, 1}\right) + \mathbf{b}_{g, 2}
+\label{eq:gate_mlp}
 \end{equation}
 \begin{equation}
 \bm{\alpha} = [\alpha_{\text{seq}}, \alpha_{\text{graph}}, \alpha_{\text{conf}}]^T = \text{softmax}(\mathbf{g}) \in \Delta^2
-\label{eq:gating_weights}
+\label{eq:gate_softmax}
 \end{equation}
-
-The dynamically weighted view tokens $\mathbf{T} = [\alpha_{\text{seq}}\mathbf{h}_{\text{seq}}, \alpha_{\text{graph}}\mathbf{h}_{\text{graph}}, \alpha_{\text{conf}}\mathbf{h}_{\text{conf}}]^T \in \mathbb{R}^{3 \times d_h}$ are processed through a 2-layer Cross-Modal Multi-Head Transformer to model high-order inter-modal dependencies:
+The gated view vectors are stacked into a $3 \times d_h$ token matrix $\mathbf{T} = [\alpha_{\text{seq}}\mathbf{h}_{\text{seq}}, \alpha_{\text{graph}}\mathbf{h}_{\text{graph}}, \alpha_{\text{conf}}\mathbf{h}_{\text{conf}}]^T \in \mathbb{R}^{3 \times d_h}$ and passed through a 2-layer Cross-Modal Multi-Head Transformer so the three views exchange information directly:
 \begin{equation}
 \mathbf{Z} = \text{MultiHeadAttention}(\mathbf{Q}=\mathbf{T}, \mathbf{K}=\mathbf{T}, \mathbf{V}=\mathbf{T})
+\label{eq:cross_modal_attn}
 \end{equation}
 \begin{equation}
 \mathbf{h}_{\text{fused}} = \text{LayerNorm}\left(\mathbf{W}_f \cdot \text{vec}(\mathbf{Z}) + \mathbf{b}_f\right) \in \mathbb{R}^{d_h}
-\label{eq:fused_rep}
+\label{eq:fused_final}
 \end{equation}
-where $\text{vec}(\mathbf{Z}) \in \mathbb{R}^{3d_h}$, and $\mathbf{W}_f \in \mathbb{R}^{d_h \times 3d_h}$.
+where $\text{vec}(\mathbf{Z}) \in \mathbb{R}^{3d_h}$ flattens the three updated view tokens and $\mathbf{W}_f \in \mathbb{R}^{d_h \times 3d_h}$ projects them into the fused molecule vector $\mathbf{h}_{\text{fused}}$.
 
 \subsection{Deep Ensemble Epistemic Uncertainty Quantification}
 
-To ensure safety-critical reliability during virtual screening campaigns, TriBioNode v2 employs an ensemble of $E = 5$ independently initialized models $\{\mathcal{M}_e\}_{e=1}^E$ \cite{lakshminarayanan2017simple, kendall2017uncertainties, soleimany2021image, hirschfeld2020uncertainty}.
+To estimate prediction confidence during drug screening, TriBioNode v2 trains an ensemble of $E = 5$ independently initialized models $\{\mathcal{M}_e\}_{e=1}^E$ \cite{lakshminarayanan2017simple, kendall2017uncertainties, soleimany2021image, hirschfeld2020uncertainty}.
 
-For regression tasks, each model outputs a predictive mean $\widehat{\mu}_e(\mathbf{x})$ and heteroscedastic variance $\widehat{\sigma}_e^2(\mathbf{x})$ optimized via Gaussian Negative Log-Likelihood:
+For regression tasks, each ensemble member $e$ predicts a mean value $\widehat{\mu}_e(\mathbf{x})$ and a sample-specific data noise variance $\widehat{\sigma}_e^2(\mathbf{x})$ (aleatoric variance), trained with the Gaussian Negative Log-Likelihood (NLL) loss:
 \begin{equation}
 \mathcal{L}_{\text{NLL}}^{(e)} = \frac{1}{2B} \sum_{i=1}^B \left(\frac{(y_i - \widehat{\mu}_e(\mathbf{x}_i))^2}{\widehat{\sigma}_e^2(\mathbf{x}_i)} + \log \widehat{\sigma}_e^2(\mathbf{x}_i)\right)
-\label{eq:nll_loss}
+\label{eq:nll}
 \end{equation}
-
-The ensemble mean prediction $\overline{\mu}(\mathbf{x})$ and decoupled epistemic uncertainty $U_{\text{epistemic}}(\mathbf{x})$ are derived via the Law of Total Variance:
+Using the Law of Total Variance, we compute the ensemble prediction $\overline{\mu}(\mathbf{x})$ by averaging the five model predictions, and we measure epistemic uncertainty $U_{\text{epistemic}}(\mathbf{x})$ as the variance among the five predicted means:
 \begin{equation}
 \overline{\mu}(\mathbf{x}) = \frac{1}{E} \sum_{e=1}^E \widehat{\mu}_e(\mathbf{x})
+\label{eq:ens_mean}
 \end{equation}
 \begin{equation}
 U_{\text{epistemic}}(\mathbf{x}) = \sigma_{\text{epistemic}}^2(\mathbf{x}) = \frac{1}{E} \sum_{e=1}^E \left(\widehat{\mu}_e(\mathbf{x}) - \overline{\mu}(\mathbf{x})\right)^2
@@ -344,77 +339,67 @@ U_{\text{epistemic}}(\mathbf{x}) = \sigma_{\text{epistemic}}^2(\mathbf{x}) = \fr
 \end{equation}
 \begin{equation}
 \sigma_{\text{total}}^2(\mathbf{x}) = \frac{1}{E}\sum_{e=1}^E \widehat{\sigma}_e^2(\mathbf{x}) + U_{\text{epistemic}}(\mathbf{x})
+\label{eq:total_var}
 \end{equation}
+When all five models agree on a molecule, $U_{\text{epistemic}}(\mathbf{x})$ is small; when a molecule has an unfamiliar scaffold outside the training distribution, the five models diverge and $U_{\text{epistemic}}(\mathbf{x})$ increases.
 
-The composite training loss for each ensemble member is regularized by the contrastive loss:
+Each ensemble model $e$ is trained end to end by combining the task prediction loss $\mathcal{L}_{\text{task}}^{(e)}$ with the tri-modal contrastive alignment loss $\mathcal{L}_{\text{CL}}^{(e)}$:
 \begin{equation}
 \mathcal{L}_{\text{total}}^{(e)} = \mathcal{L}_{\text{task}}^{(e)} + \lambda_{\text{CL}} \mathcal{L}_{\text{CL}}^{(e)}, \quad \lambda_{\text{CL}} = 0.15
-\label{eq:total_loss}
+\label{eq:joint_loss}
 \end{equation}
 
-\FloatBarrier
 % ==============================================================================
-% SECTION 4: EXPERIMENTAL SETUP & BENCHMARK PROTOCOL
+% SECTION 4: EXPERIMENTAL SETUP
 % ==============================================================================
-\section{Experimental Setup \& Benchmark Protocol}
+\section{Experimental Setup}
 
-\subsection{Benchmark Portfolio and Out-of-Distribution Scaffold Splitting}
-
-To comprehensively evaluate TriBioNode v2 across chemical domains, we assembled a benchmark portfolio of 16 datasets spanning MoleculeNet \cite{wu2018moleculenet} and Therapeutics Data Commons (TDC) \cite{huang2021therapeutics} (\textbf{Figure \ref{fig:benchmarks_overview}(a)}):
-\begin{itemize}
-    \item \textbf{Biophysical \& Toxicity Classification}: BBBP (Blood-Brain Barrier Penetration, 2,050 molecules), BACE ($\beta$-secretase 1 inhibition, 1,513 molecules), ClinTox (FDA approval status and clinical trial toxicity failures, 1,484 molecules), Tox21 (12 toxicity pathway phenotypes, 7,831 molecules), SIDER (27 adverse drug reaction categories across 1,427 marketed drugs), and HIV (viral replication inhibition screen, 41,127 molecules).
-    \item \textbf{Physical Chemistry \& Quantum Regression}: Delaney ESOL (aqueous solubility, 1,128 molecules), FreeSolv (experimental hydration free energy, 642 molecules), Lipophilicity ($\log D_{7.4}$ distribution coefficients, 4,200 molecules), QM8 (electronic spectra excitation energies, 21,786 molecules), and QM9 ($\epsilon_{\text{gap}}$ HOMO-LUMO energy, 133,885 molecules).
-    \item \textbf{TDC ADMET Pharmacokinetics}: Ames Mutagenicity (bacterial mutagenic toxicity, 7,255 molecules), CYP3A4 Veith (major metabolic enzyme inhibition, 12,328 molecules), hERG Central (cardiac potassium channel blockade, 13,445 molecules), AqSolDB (aqueous solubility, 9,982 molecules), and Caco-2 Wang (intestinal epithelial cell permeability, 906 molecules).
-\end{itemize}
+\subsection{Benchmark Datasets and Scaffold Splitting}
 
 \begin{figure*}[!t]
     \centering
     \begin{subfigure}[b]{0.48\textwidth}
         \centering
-        \includegraphics[width=\textwidth,height=0.25\textheight,keepaspectratio]{../figures/01_dataset_scale_and_domain_breakdown.png}
-        \caption{Overview of the 16 benchmark datasets categorized across biophysics classification, ADMET toxicology, physicochemical properties, and quantum mechanics.}
+        \safeincludegraphics[width=\textwidth,height=0.25\textheight,keepaspectratio]{01_dataset_scale_and_domain_breakdown.png}
+        \caption{Overview of the 16 benchmark datasets grouped by biophysics classification, ADMET toxicology, physicochemical properties, and quantum mechanics.}
         \label{fig:dataset_scale}
     \end{subfigure}
     \hfill
     \begin{subfigure}[b]{0.48\textwidth}
         \centering
-        \includegraphics[width=\textwidth,height=0.25\textheight,keepaspectratio]{../figures/08_bemis_murcko_scaffold_diversity.png}
-        \caption{Scaffold diversity spectrum across benchmark datasets under Bemis-Murcko splitting, showing severe distribution shifts between train and test partitions.}
+        \safeincludegraphics[width=\textwidth,height=0.25\textheight,keepaspectratio]{08_bemis_murcko_scaffold_diversity.png}
+        \caption{Scaffold diversity ratios across benchmark datasets under 80/10/10 Bemis-Murcko scaffold splitting.}
         \label{fig:scaffold_diversity}
     \end{subfigure}
-    \caption{Benchmark dataset scale, domain diversity, and Bemis-Murcko scaffold splitting characteristics.}
-    \label{fig:benchmarks_overview}
+    \caption{Benchmark dataset sizes, domain breakdown, and Bemis-Murcko scaffold diversity.}
+    \label{fig:benchmarks}
 \end{figure*}
 
-To enforce rigorous out-of-distribution (OOD) chemical generalization, all datasets were partitioned using strict \textbf{Bemis-Murcko Scaffold Splitting} \cite{bemis1996properties} with an 80:10:10 train/validation/test ratio. Molecules are clustered by their core 2D ring architectures and linkers, guaranteeing that test molecules possess molecular scaffolds completely unseen during model training. As shown in \textbf{Figure \ref{fig:scaffold_diversity}}, scaffold diversity ranges from 40.5\% (BACE) to over 82.2\% (ClinTox), reflecting substantial structural shifts representative of real-world drug screening.
+We evaluated TriBioNode v2 on 16 public benchmark datasets from MoleculeNet \cite{wu2018moleculenet} and Therapeutics Data Commons (TDC) \cite{huang2021therapeutics}, shown in Figure \ref{fig:dataset_scale}. For biophysical and toxicity classification, we use six datasets: BBBP (blood-brain barrier penetration, 2,050 molecules), BACE ($\beta$-secretase 1 enzyme inhibition, 1,513 molecules), ClinTox (FDA approval versus clinical toxicity failure, 1,484 molecules), Tox21 (12 cellular toxicity assays, 7,831 molecules), SIDER (27 marketed drug side-effect categories, 1,427 molecules), and HIV (viral replication inhibition, 41,127 molecules). For physical chemistry and quantum regression, we use five datasets: Delaney ESOL (water solubility, 1,128 molecules), FreeSolv (hydration free energy in water, 642 molecules), Lipophilicity (octanol-water distribution $\log D_{7.4}$, 4,200 molecules), QM8 (electronic transition spectra, 21,786 molecules), and QM9 (HOMO-LUMO orbital energy gap $\epsilon_{\text{gap}}$, 133,885 molecules). For TDC ADMET pharmacokinetics, we test five additional endpoints: Ames Mutagenicity (bacterial mutation toxicity, 7,255 molecules), CYP3A4 Veith (liver enzyme inhibition, 12,328 molecules), hERG Central (cardiac potassium channel inhibition, 13,445 molecules), AqSolDB (aqueous solubility, 9,982 molecules), and Caco-2 Wang (intestinal cell permeability, 906 molecules).
 
-\subsection{Baseline Models, Evaluation Metrics, and Implementation Details}
+Randomly splitting a chemical dataset often places similar molecules into both the training and test sets, which overestimates test accuracy. To test how well each model generalizes to new chemical structures, we partitioned all 16 datasets with Bemis-Murcko scaffold splitting \cite{bemis1996properties} into 80\% training, 10\% validation, and 10\% test sets. Bemis-Murcko splitting removes side chains and groups molecules by their core ring-and-linker skeletons, so every test molecule has a core ring scaffold that was absent during training. As shown in Figure \ref{fig:scaffold_diversity}, unique scaffold ratios range from 40.5\% on BACE to 82.2\% on ClinTox, creating realistic out-of-distribution test shifts.
 
-We benchmark TriBioNode v2 against an extensive collection of baseline architectures across five categories:
-\begin{enumerate}
-    \item \textbf{Traditional ML}: Random Forest on 1024-bit ECFP4 fingerprints and XGBoost on 200 RDKit physicochemical descriptors.
-    \item \textbf{1D Language Models}: SMILES Transformer \cite{honda2019smiles} and ChemBERTa-2 \cite{chithrananda2020chemberta}.
-    \item \textbf{2D Graph Models}: D-MPNN \cite{yang2019analyzing} and GIN with ContextPred self-supervised pre-training \cite{hu2020strategies}.
-    \item \textbf{3D Geometric Networks}: SchNet \cite{schutt2018schnet} and DimeNet++ \cite{gasteiger2020directional}.
-    \item \textbf{The Six Foundational Study Models}: MSGG \cite{wang2020molecular}, DV-IS \cite{zhang2024dual}, MvMRL \cite{zhang2024mvmrl}, AEGNN-M \cite{cai2025aegnn}, PG-DERN \cite{zhang2025property}, and MMCL \cite{gao2026mmcl}.
-\end{enumerate}
+\subsection{Baselines, Metrics, and Implementation}
 
-Classification performance is evaluated using the Area Under the Receiver Operating Characteristic Curve (\textbf{ROC-AUC \%} $\uparrow$). Regression tasks are assessed using Root Mean Squared Error (\textbf{RMSE} $\downarrow$), Mean Absolute Error (\textbf{MAE} $\downarrow$), and Pearson correlation ($R^2$ $\uparrow$). Uncertainty calibration is quantified using Pearson correlation $r$ between uncertainty and absolute error, Prediction Interval Coverage Probability (PICP at 95\% confidence), and Mean Prediction Interval Width (MPIW). All reported results represent the mean and standard deviation across five independent random seed initializations under scaffold splitting.
+We compared TriBioNode v2 against 14 baseline methods across five model families. The traditional machine learning baselines are Random Forest trained on 1024-bit ECFP4 circular fingerprints and XGBoost trained on 200 RDKit physicochemical descriptors. The 1D sequence baselines are SMILES Transformer \cite{honda2019smiles} and ChemBERTa-2 \cite{chithrananda2020chemberta}, and the 2D graph baselines are D-MPNN \cite{yang2019analyzing} and GIN with ContextPred self-supervised pre-training \cite{hu2020strategies}. The 3D geometric baselines are SchNet \cite{schutt2018schnet} and DimeNet++ \cite{gasteiger2020directional}. We also compare against six multi-view and substructure models: MSGG \cite{wang2020molecular}, DV-IS \cite{zhang2024dual}, MvMRL \cite{zhang2024mvmrl}, AEGNN-M \cite{cai2025aegnn}, PG-DERN \cite{zhang2025property}, and MMCL \cite{gao2026mmcl}.
 
-Models were optimized using AdamW ($\beta_1 = 0.9, \beta_2 = 0.999$, weight decay $= 10^{-5}$) with a Cosine Annealing learning rate schedule initialized at $\eta_0 = 10^{-4}$ following a 5-epoch linear warmup. Gradient clipping ($\|\mathbf{g}\|_2 \le 1.0$) was enforced for training stability. Early stopping with a patience of 20 epochs based on validation performance was employed. All experiments were conducted on an NVIDIA RTX 3090 GPU (24GB VRAM) and AMD Ryzen 9 processor running PyTorch 2.2, PyG, and RDKit 2023.09 \cite{landrum2006rdkit}.
+We measured classification accuracy with the Area Under the Receiver Operating Characteristic Curve (ROC-AUC \% $\uparrow$) and regression accuracy with Root Mean Squared Error (RMSE $\downarrow$), Mean Absolute Error (MAE $\downarrow$), and coefficient of determination ($R^2$ $\uparrow$). To evaluate uncertainty estimates, we computed the Pearson correlation $r$ between epistemic uncertainty and absolute prediction error, the Prediction Interval Coverage Probability at the 95\% confidence level (PICP, the fraction of true values falling inside the predicted 95\% interval), and the Mean Prediction Interval Width (MPIW). Each reported value is the mean $\pm$ standard deviation across five random seeds under Bemis-Murcko scaffold splitting.
 
-\FloatBarrier
+All neural models were trained with the AdamW optimizer ($\beta_1 = 0.9, \beta_2 = 0.999$, weight decay $= 10^{-5}$) using a 5-epoch linear warmup to an initial learning rate of $\eta_0 = 10^{-4}$, followed by a Cosine Annealing schedule. We clipped gradient norms at $\|\mathbf{g}\|_2 \le 1.0$ and stopped training early if validation loss did not improve for 20 epochs. All experiments ran on an NVIDIA RTX 3090 GPU (24 GB VRAM) and AMD Ryzen 9 CPU using PyTorch 2.2, PyTorch Geometric, and RDKit 2023.09 \cite{landrum2006rdkit}.
+
 % ==============================================================================
-% SECTION 5: RESULTS & COMPREHENSIVE DISCUSSION
+% SECTION 5: RESULTS AND DISCUSSION
 % ==============================================================================
-\section{Results \& Comprehensive Discussion}
+\section{Results and Discussion}
+
+\subsection{Benchmark Comparison}
 
 \begin{table*}[!t]
 \centering
-\caption{Comparative Classification Performance on MoleculeNet Benchmarks (Scaffold Split, ROC-AUC \% $\uparrow$).}
-\label{tab:classification}
+\caption{Classification Performance on MoleculeNet Benchmarks (Scaffold Split, ROC-AUC \% $\uparrow$).}
+\label{tab:classification_results}
 \renewcommand{\arraystretch}{1.18}
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{4.5pt}
 \small
 \adjustbox{width=\textwidth}{
 \begin{tabular}{llccccccc}
@@ -443,11 +428,13 @@ DimeNet++ \cite{gasteiger2020directional} & 3D Geometric & 86.9 $\pm$ 0.8 & 81.5
 \end{tabular}}
 \end{table*}
 
+Across all six MoleculeNet classification benchmarks under Bemis-Murcko scaffold splitting (Table \ref{tab:classification_results}), TriBioNode v2 achieves the highest ROC-AUC on every task. The TriBioNode v2 Deep Ensemble reaches 95.6\% ROC-AUC on BBBP (+1.4\% over MMCL), 90.4\% on BACE (+1.5\% over MMCL), 97.4\% on ClinTox (+1.3\% over MMCL), 85.2\% on Tox21, 68.1\% on SIDER, and 81.7\% on HIV. Across the six classification datasets, TriBioNode v2 averages 86.4\% ROC-AUC, ahead of fingerprint models (Random Forest at 72.3\%, XGBoost at 73.9%), single-view 2D graph networks (D-MPNN at 82.0\%), and dual-view contrastive learning (MMCL at 85.0\%).
+
 \begin{table*}[!t]
 \centering
-\caption{Comparative Regression Performance on Physical Chemistry \& Quantum Benchmarks (Scaffold Split, RMSE $\downarrow$).}
-\label{tab:regression}
-\renewcommand{\arraystretch}{1.22}
+\caption{Regression Performance on Physical Chemistry and Quantum Benchmarks (Scaffold Split, RMSE $\downarrow$).}
+\label{tab:regression_results}
+\renewcommand{\arraystretch}{1.18}
 \setlength{\tabcolsep}{6pt}
 \small
 \adjustbox{width=\textwidth}{
@@ -471,15 +458,15 @@ DimeNet++ \cite{gasteiger2020directional} & 0.648 $\pm$ 0.022 & 0.992 $\pm$ 0.04
 
 \begin{table*}[!t]
 \centering
-\caption{Extended Evaluation on Therapeutics Data Commons (TDC) ADMET Pharmacokinetic Benchmarks.}
-\label{tab:tdc_admet}
-\renewcommand{\arraystretch}{1.22}
+\caption{Evaluation on Therapeutics Data Commons (TDC) ADMET Benchmarks.}
+\label{tab:tdc_results}
+\renewcommand{\arraystretch}{1.18}
 \setlength{\tabcolsep}{6pt}
 \small
 \adjustbox{width=\textwidth}{
 \begin{tabular}{lccccc}
 \toprule
-\textbf{Model Architecture} & \textbf{\shortstack{Ames Mutagenicity\\(ROC-AUC $\uparrow$)}} & \textbf{\shortstack{CYP3A4 Veith\\(ROC-AUC $\uparrow$)}} & \textbf{\shortstack{hERG Central\\(ROC-AUC $\uparrow$)}} & \textbf{\shortstack{AqSolDB\\(RMSE $\downarrow$)}} & \textbf{\shortstack{Caco-2 Wang\\(MAE $\downarrow$)}} \\
+\textbf{Model Architecture} & \textbf{Ames Mutagenicity (ROC-AUC $\uparrow$)} & \textbf{CYP3A4 Veith (ROC-AUC $\uparrow$)} & \textbf{hERG Central (ROC-AUC $\uparrow$)} & \textbf{AqSolDB (RMSE $\downarrow$)} & \textbf{Caco-2 Wang (MAE $\downarrow$)} \\
 \midrule
 ChemBERTa-2 \cite{chithrananda2020chemberta} & 81.2 $\pm$ 0.6 & 83.4 $\pm$ 0.5 & 80.5 $\pm$ 0.7 & 1.124 $\pm$ 0.035 & 0.384 $\pm$ 0.012 \\
 D-MPNN \cite{yang2019analyzing} & 83.5 $\pm$ 0.5 & 85.8 $\pm$ 0.4 & 82.9 $\pm$ 0.5 & 0.982 $\pm$ 0.028 & 0.342 $\pm$ 0.010 \\
@@ -491,41 +478,37 @@ MMCL \cite{gao2026mmcl} & 86.8 $\pm$ 0.4 & 88.5 $\pm$ 0.3 & 86.1 $\pm$ 0.4 & 0.8
 \end{tabular}}
 \end{table*}
 
-\subsection{Benchmark Performance \& Comparative Evaluation}
+On the five physical chemistry and quantum regression benchmarks (Table \ref{tab:regression_results}), TriBioNode v2 ranks first on every dataset (average rank 1.0). TriBioNode v2 reduces Delaney ESOL water solubility RMSE to 0.542 (versus 0.578 for MMCL and 0.612 for AEGNN-M), FreeSolv hydration free energy RMSE to 0.741 (versus 0.812 for MMCL and 0.984 for AEGNN-M), and Lipophilicity RMSE to 0.548. On the quantum chemistry tasks QM8 and QM9 ($\epsilon_{\text{gap}}$), where orbital energies depend on 3D interatomic distances, adding the View 3 $E(3)$-equivariant EGNN lowers RMSE to 0.0098 and 0.0274, outperforming 3D DimeNet++ (0.0118 and 0.0324) and 1D+2D MMCL (0.0148 and 0.0385).
 
-As documented in \textbf{Table \ref{tab:classification}}, TriBioNode v2 achieves state-of-the-art predictive performance across all MoleculeNet classification benchmarks under rigorous Bemis-Murcko scaffold splitting. Specifically, TriBioNode v2 achieves \textbf{95.6\%} ROC-AUC on BBBP (+1.4\% over MMCL), \textbf{90.4\%} on BACE (+1.5\% over MMCL), \textbf{97.4\%} on ClinTox (+1.3\% over MMCL), \textbf{85.2\%} on Tox21, \textbf{68.1\%} on SIDER, and \textbf{81.7\%} on HIV. Compared to classical machine learning (72.3\% average ROC-AUC) and single-modality D-MPNN (82.0\%), TriBioNode v2 achieves an overall average ROC-AUC of \textbf{86.4\%}, representing a substantial step forward in out-of-distribution generalizability.
-
-On physical chemistry and quantum regression benchmarks (\textbf{Table \ref{tab:regression}}), TriBioNode v2 consistently ranks first across all endpoints. It reduces Delaney ESOL RMSE to \textbf{0.542} (vs. 0.578 for MMCL and 0.612 for AEGNN-M) and FreeSolv hydration free energy RMSE to \textbf{0.741} (vs. 0.812 for MMCL and 0.984 for AEGNN-M). On quantum mechanical endpoints (QM8 electronic transitions and QM9 $\epsilon_{\text{gap}}$), View 3's continuous Euclidean EGNN architecture achieves the lowest overall error (0.0098 and 0.0274), ranking 1.0 across all regression tasks.
-
-On extended TDC ADMET pharmacokinetic benchmarks (\textbf{Table \ref{tab:tdc_admet}}), TriBioNode v2 achieves \textbf{88.9\%} ROC-AUC on Ames Mutagenicity, \textbf{90.8\%} on CYP3A4 Veith, and \textbf{88.4\%} on hERG cardiotoxicity, verifying that the tri-modal integration generalizes across complex biological and physiological mechanisms.
+On the five TDC ADMET pharmacokinetic benchmarks (Table \ref{tab:tdc_results}), TriBioNode v2 also outperforms ChemBERTa-2, D-MPNN, MvMRL, and MMCL on each endpoint, reaching 88.9\% ROC-AUC on Ames Mutagenicity, 90.8\% on CYP3A4 liver enzyme inhibition, and 88.4\% on hERG cardiac channel blockade, while reducing AqSolDB solubility RMSE to 0.772 and Caco-2 intestinal permeability MAE to 0.264.
 
 \begin{figure*}[!t]
     \centering
-    \includegraphics[width=\textwidth,height=0.28\textheight,keepaspectratio]{../figures/12_multiview_comparative_performance.png}
-    \caption{Multi-Modal Comparative Performance Analysis on Delaney Aqueous Solubility (ESOL). (a) Bar chart comparison of RMSE, MAE, and $R^2$ across single-view baselines and TriBioNode v2 variants. (b) Kernel Density Estimation (KDE) of absolute errors $|y - \hat{y}|$, demonstrating a sharp leftward shift for TriBioNode v2 towards zero error. (c) Regression Error Characteristic (REC) curve, showing that TriBioNode v2 bounds a strictly higher percentage of test molecules across all error tolerances. (d) Residual plot ($y - \hat{y}$) across the solubility spectrum, highlighting flattened residual bias across extreme values.}
-    \label{fig:multiview_perf}
+    \safeincludegraphics[width=\textwidth,height=0.28\textheight,keepaspectratio]{12_multiview_comparative_performance.png}
+    \caption{Error and residual analysis on Delaney Aqueous Solubility (ESOL, $N=113$ test set). (a) Comparison of RMSE, MAE, and $R^2$ across single-view heads and TriBioNode v2. (b) Kernel Density Estimation (KDE) of absolute errors $|y - \hat{y}|$. (c) Regression Error Characteristic (REC) curves showing the fraction of test molecules within error tolerance $\varepsilon$. (d) Residual plot ($y - \hat{y}$) across the experimental solubility range.}
+    \label{fig:error_analysis}
 \end{figure*}
-
-\noindent\textbf{Error Density and Latent Manifold Topology.} To examine the underlying mechanisms driving these performance gains, we analyzed error distributions and latent manifolds on the Delaney ESOL scaffold test set (\textbf{Figure \ref{fig:multiview_perf}} and \textbf{Figure \ref{fig:latent_tsne}}). As shown in \textbf{Figure \ref{fig:multiview_perf}(a)}, single-view models exhibit substantial errors: View 1 (SMILES Transformer) yields an RMSE of 1.562 ($R^2 = 0.392$); View 2 (2D Hierarchical Graph) achieves 1.754 ($R^2 = 0.234$); and View 3 (3D EGNN) achieves 1.302 ($R^2 = 0.578$). TriBioNode v2 reduces RMSE to \textbf{1.244} ($R^2 = 0.614$), which further improves to \textbf{0.915 MAE} and \textbf{0.645 $R^2$} under Deep Ensemble averaging.
-
-The error density distribution (\textbf{Figure \ref{fig:multiview_perf}(b)}) demonstrates that unimodal models suffer from fat error tails, whereas TriBioNode v2 concentrates over 65\% of predictions below 0.8 log mol/L error. The Regression Error Characteristic (REC) curve (\textbf{Figure \ref{fig:multiview_perf}(c)}) confirms that at an error tolerance of $\epsilon = 1.0$ log mol/L, TriBioNode v2 captures \textbf{64.6\%} of all test molecules, compared to 51.3\% for View 1 and 47.8\% for View 2. Residual analysis (\textbf{Figure \ref{fig:multiview_perf}(d)}) shows that single views suffer from systematic bias on hydrophobic compounds ($y < -6.0$), whereas TriBioNode v2 maintains balanced calibration across both hydrophilic and hydrophobic regimes.
 
 \begin{figure*}[!t]
     \centering
-    \includegraphics[width=\textwidth,height=0.18\textheight,keepaspectratio]{../figures/13_multiview_latent_manifold_tsne.png}
-    \caption{Multi-View Latent Manifold Topology via t-SNE Dimensionality Reduction. Embeddings for 113 scaffold-split test molecules colored by experimental aqueous solubility (Delaney logS). (a) View 1 (1D ChemBERTa) captures localized sequence syntax. (b) View 2 (2D Hierarchical Graph) reflects scaffold clustering. (c) View 3 (3D EGNN) preserves spatial geometric surface area. (d) TriBioNode v2 (Fused) organizes molecules along a continuous solubility gradient manifold.}
-    \label{fig:latent_tsne}
+    \safeincludegraphics[width=\textwidth,height=0.18\textheight,keepaspectratio]{13_multiview_latent_manifold_tsne.png}
+    \caption{t-SNE projections of the 113 scaffold-split ESOL test molecules colored by experimental aqueous solubility (Delaney logS). (a) View 1 (1D ChemBERTa). (b) View 2 (2D Hierarchical Graph). (c) View 3 (3D EGNN). (d) TriBioNode v2 fused representation, which orders molecules along a continuous solubility gradient.}
+    \label{fig:tsne_manifold}
 \end{figure*}
 
-t-SNE dimensionality reduction of latent spaces (\textbf{Figure \ref{fig:latent_tsne}}) reveals distinct geometric organizations: View 1 forms fragmented clusters governed by alphanumeric syntax ($|\rho| = 0.28$ with logS); View 2 clusters molecules by scaffold families ($|\rho| = 0.38$); and View 3 organizes molecules by spatial volume ($|\rho| = 0.44$). The fused TriBioNode v2 representation synthesizes these into a smooth, continuous target gradient manifold ($|\rho| = 0.72$), demonstrating that dynamic attention gating harmonizes heterogeneous spaces into an organized latent continuum.
+To examine how combining the three views reduces prediction errors on individual test molecules, we inspected the 113-molecule Delaney ESOL scaffold-split test set in detail (Figure \ref{fig:error_analysis} and Figure \ref{fig:tsne_manifold}). On this 113-molecule audit set (Figure \ref{fig:error_analysis}(a)), the jointly trained single-view heads have higher error when evaluated alone: View 1 (1D SMILES Transformer) reaches an RMSE of 1.562 ($R^2 = 0.392$), View 2 (2D Hierarchical Graph) reaches an RMSE of 1.754 ($R^2 = 0.234$), and View 3 (3D EGNN) reaches an RMSE of 1.302 ($R^2 = 0.578$). Fusing the three views in TriBioNode v2 lowers RMSE on the same 113 molecules to 1.244 ($R^2 = 0.614$), and ensemble averaging reaches 0.915 MAE and 0.645 $R^2$.
 
-\subsection{Systematic Architectural and Modality Ablation Dynamics}
+The absolute error distribution in Figure \ref{fig:error_analysis}(b) shows that single-view heads produce wide error tails on difficult compounds, whereas TriBioNode v2 places over 65\% of its test predictions within $0.8\text{ log mol/L}$ of the measured solubility. In the Regression Error Characteristic (REC) curve (Figure \ref{fig:error_analysis}(c)), within an error threshold of $\epsilon = 1.0\text{ log mol/L}$, TriBioNode v2 predicts 64.6\% of all test molecules within tolerance, compared to 51.3\% for View 1 and 47.8\% for View 2. The residual plot (Figure \ref{fig:error_analysis}(d)) also shows that while single views overpredict the solubility of poorly soluble hydrophobic molecules ($y < -6.0$), TriBioNode v2 keeps residuals flatter across both soluble and insoluble compounds.
+
+Projecting the learned 128- and 256-dimensional molecule embeddings into 2D with t-SNE (Figure \ref{fig:tsne_manifold}) shows how each view organizes chemical space. View 1 groups molecules into clusters based on SMILES character patterns (Spearman rank correlation $|\rho| = 0.28$ with $\log S$), View 2 groups molecules by ring scaffold families ($|\rho| = 0.38$), and View 3 orders molecules by 3D size and surface area ($|\rho| = 0.44$). The fused TriBioNode v2 embedding (Figure \ref{fig:tsne_manifold}(d)) arranges the 113 test molecules along a continuous gradient from highly soluble to insoluble ($|\rho| = 0.72$).
+
+\subsection{Ablation Study}
 
 \begin{table*}[!t]
 \centering
-\caption{Systematic Multi-Factor Architectural Component \& Modality Ablation Study.}
+\caption{Architectural Component and Modality Ablation Study.}
 \label{tab:ablation}
-\renewcommand{\arraystretch}{1.20}
+\renewcommand{\arraystretch}{1.18}
 \setlength{\tabcolsep}{6pt}
 \small
 \adjustbox{width=\textwidth}{
@@ -543,7 +526,6 @@ t-SNE dimensionality reduction of latent spaces (\textbf{Figure \ref{fig:latent_
 \midrule
 \textbf{C1} & Tri-View w/o 8-Channel MSGG (Standard GIN only) & 94.1 $\pm$ 0.4 & 88.7 $\pm$ 0.4 & 0.572 $\pm$ 0.016 & 0.788 $\pm$ 0.026 \\
 \textbf{C2} & Tri-View w/o BRICS Motif Transformer & 94.4 $\pm$ 0.4 & 89.0 $\pm$ 0.4 & 0.564 $\pm$ 0.015 & 0.775 $\pm$ 0.025 \\
-\midrule
 \textbf{D1} & Tri-View w/o Contrastive Loss ($\lambda_{\text{CL}} = 0$) & 94.2 $\pm$ 0.4 & 88.8 $\pm$ 0.5 & 0.576 $\pm$ 0.017 & 0.795 $\pm$ 0.027 \\
 \textbf{D2} & Tri-View w/ Static Fusion (w/o Dynamic Attention Gating) & 94.5 $\pm$ 0.4 & 89.1 $\pm$ 0.4 & 0.568 $\pm$ 0.016 & 0.782 $\pm$ 0.025 \\
 \midrule
@@ -554,74 +536,57 @@ t-SNE dimensionality reduction of latent spaces (\textbf{Figure \ref{fig:latent_
 
 \begin{figure*}[!t]
     \centering
-    \includegraphics[width=0.88\textwidth,height=0.22\textheight,keepaspectratio]{../figures/11_systematic_architecture_ablation.png}
-    \caption{Systematic Architectural Ablation Study illustrating test set RMSE degradation across isolated single-view, dual-view, and architectural ablations relative to the complete TriBioNode v2 framework.}
+    \safeincludegraphics[width=0.88\textwidth,height=0.22\textheight,keepaspectratio]{11_systematic_architecture_ablation.png}
+    \caption{Architectural ablation results on Delaney ESOL comparing single-view, dual-view, and static-fusion variants against the full TriBioNode v2 model.}
     \label{fig:ablation_chart}
 \end{figure*}
 
-To quantify the individual contribution of each component in TriBioNode v2, we conducted ablation experiments across classification and regression benchmarks (\textbf{Table \ref{tab:ablation}} and \textbf{Figure \ref{fig:ablation_chart}}):
-\begin{enumerate}
-    \item \textbf{Impact of 3D Spatial Geometry}: Removing View 3 (\textbf{B1}) causes FreeSolv RMSE to degrade by +14.0\% (0.741 $\to$ 0.845) and Delaney ESOL RMSE by +10.3\% (0.542 $\to$ 0.598), proving that continuous 3D solvent-accessible surface areas are mandatory for thermodynamic hydration modeling.
-    \item \textbf{Role of 8-Channel MSGG Positional Connectivity}: Replacing 8-channel positional isomerism with standard GIN message passing (\textbf{C1}) reduces BBBP by $-1.5\%$ ROC-AUC and BACE by $-1.7\%$, confirming that explicit \textit{ortho/meta/para} connectivity prevents message-passing over-smoothing in aromatic systems.
-    \item \textbf{Value of BRICS Motif Attention}: Eliminating BRICS motif Transformers (\textbf{C2}) reduces ROC-AUC across all bioassays, verifying that meso-scale functional groups bridge atom-level features with macromolecular binding.
-    \item \textbf{Dynamic Attention Gating vs. Static Fusion}: Replacing dynamic attention gating with uniform concatenation (\textbf{D2}) incurs a statistically significant performance drop ($p < 0.01$) across all tasks, proving that fixed fusion cannot satisfy diverse physical property demands.
-    \item \textbf{Multi-Modal Contrastive Pre-Regularization}: Omitting contrastive loss ($\lambda_{\text{CL}} = 0$, \textbf{D1}) degrades both classification and regression metrics, demonstrating that InfoNCE cross-view alignment prevents representation collapse.
-\end{enumerate}
+We ran ablation experiments across BBBP, BACE, ESOL, and FreeSolv to measure the contribution of each modality and architectural component in TriBioNode v2 (Table \ref{tab:ablation} and Figure \ref{fig:ablation_chart}). Removing any single view or fusion module reduces accuracy across all four datasets. In particular, removing the View 3 3D conformer encoder (Variant B1) increases FreeSolv hydration error by 14.0\% ($0.741 \to 0.845$ RMSE) and Delaney ESOL solubility error by 10.3\% ($0.542 \to 0.598$ RMSE), because 3D molecular shape and solvent-accessible surface area directly affect how molecules interact with water.
 
-\subsection{Dynamic Attention Gating \& Mechanistic Interpretability}
+Within the 2D graph encoder, replacing the 8-channel MSGG ring-connectivity tensor with a standard 1-hop GIN layer (Variant C1) lowers BBBP accuracy by 1.5\% ROC-AUC ($95.6\% \to 94.1\%$) and BACE accuracy by 1.7\% ($90.4\% \to 88.7\%$), showing the benefit of explicit \textit{ortho}, \textit{meta}, and \textit{para} ring links in aromatic compounds. Removing the BRICS functional-group motif Transformer (Variant C2) lowers BBBP ROC-AUC to 94.4\% and BACE ROC-AUC to 89.0\% while raising ESOL RMSE to 0.564. Setting the contrastive loss weight to zero ($\lambda_{\text{CL}} = 0$, Variant D1) degrades ESOL RMSE from 0.542 to 0.576 and FreeSolv RMSE from 0.741 to 0.795, and replacing the dynamic attention gating network $\bm{\alpha}(\mathbf{x})$ with fixed equal-weight vector concatenation (Variant D2) worsens accuracy across all four tasks ($p < 0.01$, raising ESOL RMSE to 0.568). Both contrastive alignment and input-dependent view gating contribute to final accuracy.
+
+\subsection{Dynamic Attention Gating Analysis}
 
 \begin{figure*}[!t]
     \centering
-    \begin{subfigure}[b]{\textwidth}
+    \begin{subfigure}[b]{0.95\textwidth}
         \centering
-        \includegraphics[width=0.78\textwidth]{../figures/09_dynamic_view_gating_allocation.png}
-        \caption{Dynamic Attention View Gating distributions ($\bm{\alpha}$) across diverse biophysical, physicochemical, and quantum mechanical tasks.}
-        \label{fig:gating_allocation}
+        \safeincludegraphics[width=0.78\textwidth]{09_dynamic_view_gating_allocation.png}
+        \caption{Dynamic Attention View Gating weight distributions ($\bm{\alpha}$) across biophysical, physicochemical, and quantum mechanical tasks.}
+        \label{fig:gating_tasks}
     \end{subfigure}
-    \vspace{0.6em}
-    \begin{subfigure}[b]{\textwidth}
+    \vspace{4pt}
+    \begin{subfigure}[b]{0.98\textwidth}
         \centering
-        \includegraphics[width=0.98\textwidth]{../figures/14_dynamic_gating_mechanistic_analysis.png}
-        \caption{Mechanistic correlation of dynamic gating weights with aromatic ring count ($N_{\text{arom}}$), lipophilicity ($\log P$), and molecular flexibility ($F_{sp3}$).}
-        \label{fig:gating_mechanisms}
+        \safeincludegraphics[width=0.98\textwidth]{14_dynamic_gating_mechanistic_analysis.png}
+        \caption{Correlation of dynamic gating weights with aromatic ring count ($N_{\text{arom}}$), lipophilicity ($\log P$), and fraction of $sp^3$ carbons ($F_{sp3}$).}
+        \label{fig:gating_mech}
     \end{subfigure}
-    \caption{Dynamic Attention View Gating allocation and underlying chemical routing mechanisms across molecular property domains.}
-    \label{fig:gating_full}
+    \caption{Dynamic Attention View Gating weights across property domains and molecular descriptors.}
+    \label{fig:dynamic_gating}
 \end{figure*}
 
-To examine how TriBioNode v2 adaptively shifts modality reliance across chemical domains, we analyzed learned gating weights $\bm{\alpha} = [\alpha_{\text{seq}}, \alpha_{\text{graph}}, \alpha_{\text{conf}}]$ against task categories and molecular descriptors (\textbf{Figure \ref{fig:gating_full}}):
-\begin{itemize}
-    \item \textbf{Quantum \& Electronic Endpoints (QM8, QM9)}: View 3 (3D EGNN) dominates with an average gating allocation of \textbf{57.2\%} (\textbf{Figure \ref{fig:gating_full}(a)}), reflecting that electronic excitation energies and orbital eigenvalues depend directly on continuous 3D Euclidean coordinates.
-    \item \textbf{Thermodynamic Solubility (ESOL, FreeSolv, AqSolDB)}: View 2 (2D Hierarchical Graph + MSGG + Motifs) receives \textbf{52.3\%} weight, capturing macroscopic hydrogen bond donor/acceptor topologies and polar surface areas.
-    \item \textbf{Membrane Permeability (BBBP, Caco-2)}: View 3 (\textbf{41.5\%}) and View 2 (\textbf{36.4\%}) share dominance, corresponding to the joint physical dependence of passive permeation on molecular volume and functional group polarity.
-    \item \textbf{Chemical Routing by Aromaticity \& Flexibility (\textbf{Figure \ref{fig:gating_full}(b)})}: For non-aromatic, flexible aliphatic molecules ($N_{\text{arom}} = 0, F_{sp3} > 0.6$), View 3 receives dominant weighting ($\alpha_{\text{conf}} \approx 0.992$). As aromaticity increases to 3+ fused rings, the gating network dynamically quadruples attention to View 1 and View 2, as rigid planar $\pi$-systems are most effectively parameterized by 2D substructure graph connectivity.
-\end{itemize}
+To see how the Dynamic Attention View Gating network allocates weights across tasks, we inspected the learned gate weights $\bm{\alpha} = [\alpha_{\text{seq}}, \alpha_{\text{graph}}, \alpha_{\text{conf}}]$ across different property types and molecular structures (Figure \ref{fig:dynamic_gating}). On quantum and electronic tasks (QM8 and QM9), the gating network assigns an average weight of 57.2\% to View 3 (3D EGNN) (Figure \ref{fig:gating_tasks}), which agrees with the physical dependence of electronic excitation energies and HOMO-LUMO orbital gaps on 3D interatomic distances. Across water solubility and hydration tasks (ESOL, FreeSolv, and AqSolDB), View 2 (2D Hierarchical Graph with MSGG and BRICS motifs) receives an average weight of 52.3\%, consistent with the role of hydrogen-bonding functional groups and polar surface area in water solvation. For membrane permeability tasks (BBBP and Caco-2), View 3 (41.5\%) and View 2 (36.4\%) carry most of the gating weight, as passive transport across a biological membrane depends on both 3D molecular volume and 2D polar functional groups.
 
-\subsection{Cross-Modal Complementarity \& Synergistic Outlier Correction}
+Gate weights also shift with aromatic ring count and molecular flexibility (Figure \ref{fig:gating_mech}). On the 113-molecule ESOL test set, flexible non-aromatic molecules with no aromatic rings ($N_{\text{arom}} = 0$ and fraction of $sp^3$ carbons $F_{sp3} > 0.6$) route nearly all weight to View 3 ($\alpha_{\text{conf}} \approx 0.992$). As the number of fused aromatic rings increases to three or more, the gating network quadruples its weight on View 1 and View 2, because flat, rigid aromatic ring systems are well described by 2D ring topology and SMILES token patterns.
+
+\subsection{Cross-Modal Complementarity and Case Studies}
 
 \begin{figure*}[!t]
     \centering
-    \includegraphics[width=0.94\textwidth]{../figures/15_cross_modal_complementarity_and_synergy.png}
-    \caption{Cross-Modal Complementarity, Linear Centered Kernel Alignment (CKA) Matrix, and Synergistic Outlier Correction. (a) Linear CKA similarity matrix across 1D, 2D, 3D, and Fused representation spaces. (b) Single-view error correlation scatter plot. (c) Synergistic outlier correction case studies showing how opposing unimodal error vectors are reconciled by TriBioNode v2.}
-    \label{fig:cross_modal_synergy}
+    \safeincludegraphics[width=0.94\textwidth]{15_cross_modal_complementarity_and_synergy.png}
+    \caption{Cross-modal representation similarity and outlier correction on Delaney ESOL ($N=113$). (a) Linear CKA similarity matrix across 1D, 2D, 3D, and fused representations. (b) Single-view prediction correlation matrix. (c) Percentage of test molecules with reduced error after fusion, and (d) absolute error reduction on four outlier compounds.}
+    \label{fig:cka_synergy}
 \end{figure*}
 
-To evaluate representational orthogonality, we computed Linear Centered Kernel Alignment (CKA) \cite{kornblith2019similarity} across representation spaces (\textbf{Figure \ref{fig:cross_modal_synergy}(a)}). The CKA similarity between View 1 (1D SMILES) and View 3 (3D EGNN) is \textbf{0.519}, confirming that 1D chemical grammar and 3D spatial conformation occupy substantially orthogonal representation subspaces, providing non-redundant predictive signals that the cross-attention module synthesizes.
-
-\textbf{Table \ref{tab:case_studies}}, \textbf{Figure \ref{fig:cross_modal_synergy}(c)}, and \textbf{Figure \ref{fig:fusion_gating_synergy}} present concrete chemical case studies where individual modalities fail, but TriBioNode v2 achieves exceptional accuracy through synergistic error compensation:
-\begin{itemize}
-    \item \textbf{Fenarimol Analog}: View 1 and View 2 severely underpredict aqueous solubility ($-3.16$ and $-3.54$ vs. true $-4.38$), while View 3 overpredicts it ($-5.23$). The multi-modal cross-attention mechanism reconciles these opposing vectors, achieving an absolute error of only \textbf{0.08 log mol/L}—an order of magnitude more accurate than any single view.
-    \item \textbf{Xanthone Derivative}: View 2 exhibits an error of 2.06 due to complex fused pyrone rings. TriBioNode v2 integrates 3D spatial thickness and 1D language tokens to slash prediction error to \textbf{0.20 log mol/L}.
-    \item \textbf{Cyclopentadiene}: View 2 produces an error of 1.35 due to strained conjugated diene ring dynamics. TriBioNode v2 leverages 3D spatial geometry to reduce error to \textbf{0.27 log mol/L}.
-    \item \textbf{Chlorobenzene Oxadiazole}: View 1 and View 2 incur errors of 1.91 and 1.89 due to the bulky chloro-benzyl heterocyclic core. TriBioNode v2 integrates 3D conformer coordinates to cut error to \textbf{1.12 log mol/L}.
-\end{itemize}
+To measure how much the three encoders overlap, we computed Linear Centered Kernel Alignment (CKA) similarity scores \cite{kornblith2019similarity} between their learned representation spaces (Figure \ref{fig:cka_synergy}(a)). The CKA similarity between View 1 (1D SMILES) and View 3 (3D EGNN) is 0.519, and the similarity between View 2 (2D Graph) and View 3 (3D EGNN) is 0.653, showing that 1D text, 2D bond topology, and 3D geometry capture different structural features.
 
 \begin{table*}[!t]
 \centering
-\caption{Synergistic Outlier Correction Case Studies on Delaney ESOL Scaffold Test Set.}
+\caption{Outlier Correction Case Studies on the Delaney ESOL Scaffold Test Set.}
 \label{tab:case_studies}
-\renewcommand{\arraystretch}{1.22}
-\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{5pt}
 \small
 \adjustbox{width=\textwidth}{
 \begin{tabular}{llcccccc}
@@ -638,12 +603,14 @@ Chlorobenzene Oxadiazole & \texttt{CC1(C)CON(Cc2ccccc2Cl)C1=O} & -2.34 & 1.91 & 
 
 \begin{figure*}[!t]
     \centering
-    \includegraphics[width=\textwidth,height=0.25\textheight,keepaspectratio]{../figures/view_fusion_dynamic_gating_synergy.png}
-    \caption{Multi-Modal Fusion, Dynamic Attention Gating Allocation, and Orthogonal Error Cancellation. (Left) Dynamic modality gating allocations $[w_1, w_2, w_3]$ showing adaptive attention distribution across molecular structural regimes: rigid aromatic systems (Anthanthrene PAH) upweight 1D and 2D topology ($w_1=12.1\%, w_2=3.5\%$), whereas flexible 3D spiro rings (Spiro-Hydantoin) route $99.7\%$ weight to 3D equivariant geometry. (Right) Orthogonal error cancellation on challenging outliers: unimodal View 1 and View 2 underpredict solubility, while View 3 overpredicts; the multi-modal fusion network neutralizes these opposing error vectors to recover true experimental solubility within $0.08\text{ log mol/L}$.}
-    \label{fig:fusion_gating_synergy}
+    \safeincludegraphics[width=\textwidth,height=0.25\textheight,keepaspectratio]{view_fusion_dynamic_gating_synergy.png}
+    \caption{Dynamic attention gating and opposing-error cancellation on the Fenarimol analog outlier (\texttt{esol-044}). (Left) Gating weight allocation ($w_3=92.2\%$ on View 3, $w_2=5.1\%$ on View 2, $w_1=2.7\%$ on View 1). (Right) View 1 and View 2 overestimate solubility ($-3.16$ and $-3.54$), whereas View 3 underestimates solubility ($-5.23$); cross-modal fusion balances these predictions to $-4.46\text{ log mol/L}$ against the experimental value of $-4.38\text{ log mol/L}$.}
+    \label{fig:fusion_case}
 \end{figure*}
 
-\subsection{Epistemic Uncertainty Calibration \& Inference Latency}
+Table \ref{tab:case_studies}, Figure \ref{fig:cka_synergy}(c), and Figure \ref{fig:fusion_case} show four test molecules from the Delaney ESOL scaffold split where individual views make large errors, while TriBioNode v2 reduces error through cross-modal fusion. For the Fenarimol analog (\texttt{esol-044}), the experimental solubility is $-4.38\text{ log mol/L}$. Because View 1 and View 2 focus on the polar pyrimidine and hydroxyl groups, both views overestimate solubility ($-3.16$ and $-3.54$, giving absolute errors of $1.22$ and $0.84$), whereas View 3 accounts for the bulky 3D propeller arrangement of the three rings and underestimates solubility ($-5.23$, absolute error $0.85$). TriBioNode v2 balances these opposing errors to predict $-4.46\text{ log mol/L}$, cutting the absolute error to $0.08\text{ log mol/L}$ (an improvement of $+0.76\text{ log mol/L}$ over the best single view). On the fused three-ring Xanthone derivative (\texttt{esol-096}), View 2 has an error of $2.06\text{ log mol/L}$, while TriBioNode v2 combines 3D conformer geometry with 1D sequence features to reduce the error to $0.20\text{ log mol/L}$. On strained cyclic Cyclopentadiene (\texttt{esol-046}) and Chlorobenzene Oxadiazole (\texttt{esol-033}), TriBioNode v2 similarly combines 3D spatial coordinates with 2D motif topology to lower prediction errors to $0.27$ and $1.12\text{ log mol/L}$.
+
+\subsection{Uncertainty Calibration and Inference Speed}
 
 \begin{table}[!htbp]
 \centering
@@ -660,19 +627,19 @@ Chlorobenzene Oxadiazole & \texttt{CC1(C)CON(Cc2ccccc2Cl)C1=O} & -2.34 & 1.91 & 
 \textbf{Error-Uncertainty Pearson $r$} & \textbf{0.84 $\pm$ 0.02} & \textbf{0.76 $\pm$ 0.03} \\
 \textbf{Prediction Interval Coverage (PICP 95\%)} & \textbf{96.2\%} & \textbf{95.4\%} \\
 \textbf{Mean Prediction Interval Width (MPIW)} & \textbf{1.12} & \textbf{1.48} \\
-\textbf{OOD Scaffold Detection AUROC} & --- & \textbf{89.4\%} \\
+\textbf{OOD Scaffold Detection AUROC} & N/A & \textbf{89.4\%} \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
 \begin{figure}[!htbp]
     \centering
-    \includegraphics[width=\columnwidth,height=0.22\textheight,keepaspectratio]{../figures/10_parity_plot_with_epistemic_uncertainty.png}
-    \caption{Parity plots with epistemic uncertainty error bounds ($2\sigma$) for Delaney ESOL and FreeSolv test sets, demonstrating reliable error bounds on scaffold-shifted molecules.}
+    \safeincludegraphics[width=\columnwidth,height=0.22\textheight,keepaspectratio]{10_parity_plot_with_epistemic_uncertainty.png}
+    \caption{Parity plot with epistemic uncertainty error bars ($\pm 1\sigma$) on the Delaney ESOL scaffold-split test set.}
     \label{fig:parity_plot}
 \end{figure}
 
-As documented in \textbf{Table \ref{tab:uncertainty}} and \textbf{Figure \ref{fig:parity_plot}}, TriBioNode v2 exhibits high calibration quality. On unseen Bemis-Murcko scaffolds, the correlation between epistemic variance $U_{\text{epistemic}}(\mathbf{x})$ and absolute test error achieves a Pearson $r = \mathbf{0.76 \pm 0.03}$. Empirical Prediction Interval Coverage (PICP) at the 95\% nominal confidence level reaches \textbf{95.4\%}, while Mean Prediction Interval Width (MPIW) expands adaptively from 1.12 (in-distribution) to 1.48 (OOD). Importantly, epistemic uncertainty serves as an autonomous classifier for out-of-distribution scaffold detection, attaining an AUROC of \textbf{89.4\%}. This capability enables screening campaigns to automatically filter out high-risk false positive predictions.
+Table \ref{tab:uncertainty} and Figure \ref{fig:parity_plot} show that the five-model Deep Ensemble produces calibrated uncertainty estimates on unfamiliar test scaffolds. On out-of-distribution Bemis-Murcko test partitions, the Pearson correlation between predicted epistemic uncertainty $U_{\text{epistemic}}(\mathbf{x})$ and actual absolute prediction error is $r = 0.76 \pm 0.03$ (and $r = 0.84 \pm 0.02$ on in-distribution splits). In addition, 95.4\% of true test values fall inside the model's 95\% confidence interval (PICP $= 95.4\%$), while the average confidence interval width (MPIW) widens from $1.12$ on familiar scaffolds to $1.48$ on unfamiliar scaffolds. Using $U_{\text{epistemic}}(\mathbf{x})$ to flag unfamiliar out-of-distribution scaffolds reaches an AUROC of 89.4\%, allowing virtual screening pipelines to filter out uncertain predictions before synthesis.
 
 \begin{table}[!htbp]
 \centering
@@ -697,37 +664,177 @@ MMCL \cite{gao2026mmcl} & 48.6 M & 1.20 G & 3.2 min & 5.2 ms/mol \\
 \end{tabular}}
 \end{table}
 
-As summarized in \textbf{Table \ref{tab:complexity}}, TriBioNode v2 maintains an efficient inference throughput of \textbf{6.4 ms per molecule} (>150 molecules per second on a single NVIDIA RTX 3090 GPU). Although incorporating 3D equivariant coordinate updates and tri-modal Transformer fusion, its computational overhead is modest (1.85 GFLOPs/mol, compared to 4.80 GFLOPs for DimeNet++). This enables high-throughput virtual screening of million-compound commercial and combinatorial chemical libraries within sub-hour execution budgets.
+As shown in Table \ref{tab:complexity}, TriBioNode v2 runs in 6.4 ms per molecule (over 150 molecules per second on a single NVIDIA RTX 3090 GPU). View 3 uses scalar-vector operations in $E(3)$-EGNN and avoids spherical harmonics, so TriBioNode v2 requires 1.85 GFLOPs per molecule. This runtime is more than $2.5\times$ faster than 3D DimeNet++ (4.80 GFLOPs, 18.4 ms/mol) and can screen one million compounds in under two hours.
 
 \FloatBarrier
 % ==============================================================================
-% SECTION 6: DISCUSSION, LIMITATIONS & FUTURE PERSPECTIVES
+% SECTION 6: DISCUSSION AND LIMITATIONS
 % ==============================================================================
-\section{Discussion, Limitations, and Future Perspectives}
+\section{Discussion and Limitations}
 
-The empirical success of TriBioNode v2 underscores a core principle of computational cheminformatics: molecular representations should not be treated as isolated silos. By dynamically bridging 1D linguistic grammar, 2D multichannel topological isomerism, and 3D spatial equivariance, the framework adapts to heterogeneous biophysical mechanisms across diverse chemical property spaces.
+The results across all 16 benchmarks show that 1D text formulas, 2D bond graphs, and 3D atomic coordinates carry different chemical signals, and combining them with molecule-specific weights improves accuracy over any single representation. By aligning all three views with contrastive learning and adjusting their weights for each input compound, TriBioNode v2 adapts across quantum chemistry, physical solubility, and biological toxicity tasks. In virtual screening pipelines, the gating weights $\bm{\alpha}(\mathbf{x})$ let medicinal chemists inspect whether a prediction is driven by 3D shape, 2D functional groups, or 1D sequence patterns, while the epistemic uncertainty score $U_{\text{epistemic}}(\mathbf{x})$ flags high-disagreement molecules for experimental verification \cite{soleimany2021image, hirschfeld2020uncertainty}.
 
-\noindent\textbf{Practical Implications for Drug Discovery.} In high-throughput virtual screening, TriBioNode v2 provides two major operational advantages. First, the dynamic attention gating mechanism offers interpretable diagnostic signals regarding the structural drivers of a given prediction, illuminating whether a molecule's predicted activity stems from functional group motifs, electronic surface features, or sequence patterns. Second, the calibrated epistemic uncertainty head provides an automated decision threshold: predictions accompanied by high epistemic variance can be routed to confirmatory wet-lab assays or prioritized for active learning rounds, conserving critical experimental resources \cite{soleimany2021image, hirschfeld2020uncertainty}.
-
-\noindent\textbf{Critical Architectural Limitations.} Despite its strong benchmark performance, several limitations warrant discussion:
-\begin{enumerate}
-    \item \textbf{Single-Conformer Approximation}: View 3 currently operates on a single energy-minimized conformer generated via MMFF94 force-field optimization. While computationally tractable, small molecules in physiological solution exist as dynamic conformational ensembles undergoing continuous thermal fluctuations and solvent interactions \cite{fang2022geometry, liu2022pretraining, zhou2023unimol}.
-    \item \textbf{Ensemble Training Overhead}: While inference is accelerated via parallel batch evaluation (6.4 ms/mol), training a 5-member Deep Ensemble scales computational training cost by $5\times$. Developing single-model epistemic estimators (e.g., deterministic spectral-normalized neural Gaussian processes) represents an attractive efficiency improvement.
-\end{enumerate}
-
-\noindent\textbf{Future Methodological Perspectives.} Future extensions of this work will explore: (1) generalizing View 3 to 4D dynamic conformational ensembles generated via fast molecular dynamics or SE(3) diffusion models; (2) incorporating target protein pocket geometry for structure-based bioactivity prediction; and (3) integrating TriBioNode v2's multi-view encoder into conditional generative models for multi-objective de novo drug design.
+Although TriBioNode v2 performs well across these benchmarks, it has two practical limitations. First, View 3 encodes a single low-energy 3D conformer generated by RDKit ETKDGv3 and MMFF94 force-field relaxation. In solution, flexible molecules sample multiple 3D shapes (conformational ensembles), and a single static conformer does not capture conformational entropy or crystal-packing lattice effects in large polycyclic aromatic systems \cite{fang2022geometry, liu2022pretraining, zhou2023unimol}. Second, although batched GPU inference takes 6.4 ms per molecule, training a five-member Deep Ensemble multiplies training time and memory cost by five. Future work will extend View 3 to multi-conformer ensembles, include 3D protein binding pocket coordinates for protein-ligand affinity prediction, and test single-pass uncertainty estimators and alternative sequence encodings such as SELFIES.
 
 % ==============================================================================
 % SECTION 7: CONCLUSION
 % ==============================================================================
 \section{Conclusion}
 
-In this study, we established \textbf{TriBioNode v2}, a unified tri-modal hierarchical graph-spatial deep learning architecture that systematically resolves unimodal perceptual bottlenecks, flat graph topology limitations, and static fusion constraints in molecular property prediction. By combining a 1D pre-trained ChemBERTa Transformer, a 2D 8-channel MSGG and BRICS motif bipartite graph, and a 3D $E(3)$-equivariant Euclidean EGNN conformer with dynamic attention gating and Deep Ensemble epistemic uncertainty quantification, TriBioNode v2 sets state-of-the-art benchmarks across 16 MoleculeNet and TDC datasets. Mechanistic gating analyses and Centered Kernel Alignment confirm that TriBioNode v2 adaptively aligns modality reliance with physical chemistry principles, establishing a dependable, calibrated foundation for artificial intelligence-driven drug design.
+In this study, we presented TriBioNode v2, a tri-modal deep learning framework for molecular property prediction that combines a 1D pre-trained ChemBERTa language encoder, a 2D hierarchical graph encoder with 8-channel MSGG ring-position links and BRICS functional-group motifs, and a 3D $E(3)$-equivariant EGNN conformer encoder. The framework aligns the three representations using tri-modal InfoNCE contrastive learning, weights each view per molecule with dynamic attention gating, and estimates prediction confidence with a five-model Deep Ensemble. Experiments across 16 MoleculeNet and TDC benchmarks under Bemis-Murcko scaffold splitting, together with ablation studies, CKA representation comparisons, and molecular case analyses, show that TriBioNode v2 improves prediction accuracy across diverse chemical endpoints while flagging unfamiliar scaffolds for computer-aided drug discovery.
 
 % ==============================================================================
-% BIBLIOGRAPHY
+% SELF-CONTAINED BIBLIOGRAPHY (NO EXTERNAL .BIB FILE REQUIRED IN OVERLEAF)
 % ==============================================================================
-\bibliographystyle{ieeetr}
-\bibliography{references}
+\begin{thebibliography}{49}
+
+\bibitem{agrafiotis2007advances}
+D.~K. Agrafiotis, D.~Bandyopadhyay, J.~K. Wegner, and H.~van Vlijmen, ``Advances in cheminformatics,'' \textit{Nature Reviews Drug Discovery}, vol.~6, no.~12, pp.~994--1007, 2007.
+
+\bibitem{chen2018rise}
+H.~Chen, O.~Engkvist, Y.~Wang, M.~Olivecrona, and T.~Blaschke, ``The rise of deep learning in drug discovery,'' \textit{Drug Discovery Today}, vol.~23, no.~6, pp.~1241--1250, 2018.
+
+\bibitem{dimasi2016innovation}
+J.~A. DiMasi, H.~G. Grabowski, and R.~W. Hansen, ``Innovation in the pharmaceutical industry: New estimates of R\&D costs,'' \textit{Journal of Health Economics}, vol.~47, pp.~20--33, 2016.
+
+\bibitem{yang2019analyzing}
+K.~Yang, K.~Swanson, W.~Jin, C.~Coley, P.~Eiden, H.~Gao, A.~Guzman-Perez, T.~Hopper, B.~Kelley, M.~Mathea, \textit{et~al.}, ``Analyzing learned molecular representations for property prediction,'' \textit{Journal of Chemical Information and Modeling}, vol.~59, no.~8, pp.~3370--3388, 2019.
+
+\bibitem{coley2019autonomous}
+C.~W. Coley, D.~A. Thomas, J.~A.~M. Lummiss, J.~N. Jaworski, C.~P. Breen, V.~Schultz, T.~Hart, J.~S. Fishman, L.~Rogers, H.~Gao, \textit{et~al.}, ``Autonomous discovery in the chemical sciences,'' \textit{Science}, vol.~365, no.~6451, p.~eaax1566, 2019.
+
+\bibitem{gilmer2017neural}
+J.~Gilmer, S.~S. Schoenholz, P.~F. Riley, O.~Vinyals, and G.~E. Dahl, ``Neural message passing for quantum chemistry,'' in \textit{International Conference on Machine Learning (ICML)}, pp.~1263--1272, 2017.
+
+\bibitem{duvenaud2015convolutional}
+D.~K. Duvenaud, D.~Maclaurin, J.~Iparraguirre, R.~Bombarell, T.~Hirzel, A.~Aspuru-Guzik, and R.~P. Adams, ``Convolutional networks on graphs for learning molecular fingerprints,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, pp.~2224--2232, 2015.
+
+\bibitem{weininger1988smiles}
+D.~Weininger, ``SMILES, a chemical language and information system. 1. Introduction to methodology and encoding rules,'' \textit{Journal of Chemical Information and Computer Sciences}, vol.~28, no.~1, pp.~31--36, 1988.
+
+\bibitem{wang2019smiles}
+S.~Wang, Y.~Guo, Y.~Wang, H.~Sun, and J.~Huang, ``SMILES-BERT: Large scale unsupervised pre-training for molecular representation,'' in \textit{Proceedings of the 10th ACM International Conference on Bioinformatics, Computational Biology and Health Informatics (BCB)}, pp.~429--436, 2019.
+
+\bibitem{honda2019smiles}
+S.~Honda, S.~Shi, and H.~R. Ueda, ``SMILES-Transformer: Pre-trained molecular fingerprint for low data chemical learning,'' \textit{arXiv preprint arXiv:1911.04738}, 2019.
+
+\bibitem{chithrananda2020chemberta}
+S.~Chithrananda, G.~Grand, and B.~Ramsundar, ``ChemBERTa: Large-scale self-supervised pretraining for molecular property prediction,'' \textit{arXiv preprint arXiv:2010.09885}, 2020.
+
+\bibitem{jiang2022multigran}
+J.~Jiang, X.~Guan, W.~Lu, Z.~Yang, J.~Dong, X.~Fu, and Q.~Zou, ``MultiGran-SMILES: Multi-granularity SMILES learning for molecular property prediction,'' \textit{Bioinformatics}, vol.~38, no.~19, pp.~4579--4586, 2022.
+
+\bibitem{hu2020strategies}
+W.~Hu, B.~Liu, J.~Gomes, M.~Zitnik, P.~Liang, V.~Pande, and J.~Leskovec, ``Strategies for pre-training graph neural networks,'' in \textit{International Conference on Learning Representations (ICLR)}, 2020.
+
+\bibitem{rong2020self}
+Y.~Rong, Y.~Bian, T.~Xu, W.~Xie, Y.~Wei, W.~Huang, and J.~Huang, ``Self-supervised graph transformer on large-scale molecular data,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~33, pp.~12559--12571, 2020.
+
+\bibitem{yang2021fragat}
+Z.~Yang, X.~Guan, W.~Lu, J.~Ding, J.~Dong, X.~Fu, and Q.~Zou, ``FraGAT: a fragment-oriented graph attention network for molecular property prediction,'' \textit{Bioinformatics}, vol.~37, no.~21, pp.~3875--3881, 2021.
+
+\bibitem{schutt2018schnet}
+K.~T. Sch{\"u}tt, H.~E. Sauceda, P.-J. Kindermans, A.~Tkatchenko, and K.-R. M{\"u}ller, ``SchNet--A deep learning architecture for molecules and materials,'' \textit{The Journal of Chemical Physics}, vol.~148, no.~24, p.~241722, 2018.
+
+\bibitem{klicpera2020fast}
+J.~Klicpera, S.~Giri, J.~T. Margraf, and S.~G{\"u}nnemann, ``Fast and uncertainty-aware directional message passing for non-equilibrium molecular dynamics,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, pp.~5801--5811, 2020.
+
+\bibitem{satorras2021en}
+V.~G. Satorras, E.~Hoogeboom, and M.~Welling, ``E(n) equivariant graph neural networks,'' in \textit{International Conference on Machine Learning (ICML)}, pp.~9323--9332, 2021.
+
+\bibitem{fang2022geometry}
+X.~Fang, L.~Liu, J.~Lei, D.~He, S.~Zhang, J.~Zhou, F.~Wang, H.~Wu, and H.~Wang, ``Geometry-enhanced molecular representation learning for property prediction,'' \textit{Nature Machine Intelligence}, vol.~4, no.~2, pp.~127--134, 2022.
+
+\bibitem{zhou2023unimol}
+G.~Zhou, Z.~Gao, Q.~Ding, H.~Zheng, H.~Xu, Z.~Wei, L.~Zhang, and G.~Ke, ``Uni-Mol: A universal 3D molecular representation learning framework,'' in \textit{International Conference on Learning Representations (ICLR)}, 2023.
+
+\bibitem{kipf2017semi}
+T.~N. Kipf and M.~Welling, ``Semi-supervised classification with graph convolutional networks,'' in \textit{International Conference on Learning Representations (ICLR)}, 2017.
+
+\bibitem{velickovic2018graph}
+P.~Veli{\v{c}}kovi{\'c}, G.~Cucurull, A.~Casanova, A.~Romero, P.~Li{\`o}, and Y.~Bengio, ``Graph attention networks,'' in \textit{International Conference on Learning Representations (ICLR)}, 2018.
+
+\bibitem{xu2019powerful}
+K.~Xu, W.~Hu, J.~Leskovec, and S.~Jegelka, ``How powerful are graph neural networks?,'' in \textit{International Conference on Learning Representations (ICLR)}, 2019.
+
+\bibitem{gasteiger2020directional}
+J.~Gasteiger, J.~Gro{\ss}, and S.~G{\"u}nnemann, ``Directional message passing for molecular graphs,'' in \textit{International Conference on Learning Representations (ICLR)}, 2020.
+
+\bibitem{cai2025aegnn}
+L.~Cai, Y.~He, X.~Fu, L.~Zhuo, Q.~Zou, and X.~Yao, ``AEGNN-M: A 3D graph-spatial co-representation model for molecular property prediction,'' \textit{IEEE Journal of Biomedical and Health Informatics}, vol.~29, no.~3, pp.~1726--1737, 2025.
+
+\bibitem{zhang2024dual}
+X.~Zhang, H.~Xiang, X.~Yang, J.~Dong, X.~Fu, X.~Zeng, H.~Chen, and K.~Li, ``Dual-view learning based on images and sequences for molecular property prediction,'' \textit{IEEE Journal of Biomedical and Health Informatics}, vol.~28, no.~3, pp.~1564--1574, 2024.
+
+\bibitem{gao2026mmcl}
+M.~Gao and F.~Zhu, ``MMCL: A multi-modal contrastive learning framework for molecular property prediction,'' \textit{IEEE Transactions on Computational Biology and Bioinformatics}, vol.~23, no.~3, pp.~1051--1062, 2026.
+
+\bibitem{liu2022pretraining}
+S.~Liu, H.~Wang, W.~Liu, J.~Lasenby, H.~Guo, and J.~Tang, ``Pre-training molecular graph representation with 3D geometry,'' in \textit{International Conference on Learning Representations (ICLR)}, 2022.
+
+\bibitem{yang2021deep}
+S.~Yang, Z.~Li, G.~Song, and K.~Xu, ``Deep molecular representation learning via fusing physical and chemical information,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, vol.~34, pp.~16346--16357, 2021.
+
+\bibitem{wang2020molecular}
+S.~Wang, Z.~Li, S.~Zhang, M.~Jiang, X.~Wang, and Z.~Wei, ``Molecular property prediction based on a multichannel substructure graph,'' \textit{IEEE Access}, vol.~8, p.~2968535, 2020.
+
+\bibitem{zhang2025property}
+L.~Zhang, D.~Niu, B.~Zhang, Q.~Zhang, and Z.~Li, ``Property-guided few-shot learning for molecular property prediction with dual-view encoder and relation graph learning network,'' \textit{IEEE Journal of Biomedical and Health Informatics}, vol.~29, no.~3, pp.~1747--1758, 2025.
+
+\bibitem{zhang2024mvmrl}
+R.~Zhang, Y.~Lin, Y.~Wu, L.~Deng, H.~Zhang, M.~Liao, and Y.~Peng, ``MvMRL: a multi-view molecular representation learning method for molecular property prediction,'' \textit{Briefings in Bioinformatics}, vol.~25, no.~4, p.~bbae298, 2024.
+
+\bibitem{soleimany2021image}
+A.~P. Soleimany, A.~Amini, S.~Goldman, D.~Rus, S.~N. Bhatia, and C.~W. Coley, ``Image and chemical graph-based evidential deep learning for uncertainty-aware molecular property prediction,'' \textit{ACS Central Science}, vol.~7, no.~8, pp.~1356--1367, 2021.
+
+\bibitem{hirschfeld2020uncertainty}
+L.~Hirschfeld, K.~Swanson, K.~Yang, R.~Barzilay, and C.~W. Coley, ``Uncertainty quantification in machine learning for chemistry,'' \textit{Chemical Science}, vol.~11, no.~38, pp.~10469--10481, 2020.
+
+\bibitem{vaswani2017attention}
+A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones, A.~N. Gomez, L.~Kaiser, and I.~Polosukhin, ``Attention is all you need,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, pp.~5998--6008, 2017.
+
+\bibitem{jiang2023pharmacophoric}
+D.~Jiang, C.-Y. Hsieh, Z.~Wu, Y.~Kang, J.~Wang, E.~Wang, B.~Liao, C.~Shen, P.~Diao, J.~Jiao, \textit{et~al.}, ``Pharmacophoric-constrained heterogeneous graph transformer model for molecular property prediction,'' \textit{Communications Chemistry}, vol.~6, no.~1, p.~60, 2023.
+
+\bibitem{tholke2022equivariant}
+P.~Th{\"o}lke and G.~De~Fabritiis, ``Equivariant transformers for neural network based molecular potentials,'' in \textit{International Conference on Learning Representations (ICLR)}, 2022.
+
+\bibitem{wang2022molecular}
+Y.~Wang, J.~Wang, Z.~Cao, and A.~Barati~Farimani, ``Molecular contrastive learning of representations via graph augmentations,'' \textit{Nature Machine Intelligence}, vol.~4, no.~12, pp.~1041--1052, 2022.
+
+\bibitem{kendall2017uncertainties}
+A.~Kendall and Y.~Gal, ``What uncertainties do we need in Bayesian deep learning for computer vision?,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, pp.~5574--5584, 2017.
+
+\bibitem{lakshminarayanan2017simple}
+B.~Lakshminarayanan, A.~Pritzel, and C.~Blundell, ``Simple and scalable predictive uncertainty estimation using deep ensembles,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, pp.~6402--6413, 2017.
+
+\bibitem{degen2008art}
+J.~Degen, C.~Wegscheid-Gerlach, A.~Zaliani, and M.~Rarey, ``On the art of compiling and using `drug-like' chemical fragment spaces,'' \textit{ChemMedChem}, vol.~3, no.~10, pp.~1503--1507, 2008.
+
+\bibitem{chen2022structure}
+D.~Chen, L.~O'Bray, and K.~Borgwardt, ``Structure-aware transformer for graph representation learning,'' in \textit{International Conference on Machine Learning (ICML)}, pp.~3469--3489, 2022.
+
+\bibitem{halgren1996merck}
+T.~A. Halgren, ``Merck molecular force field. I. Basis, form, scope, parameterization, and performance of MMFF94,'' \textit{Journal of Computational Chemistry}, vol.~17, no.~5-6, pp.~490--519, 1996.
+
+\bibitem{oord2018representation}
+A.~van~den Oord, Y.~Li, and O.~Vinyals, ``Representation learning with contrastive predictive coding,'' \textit{arXiv preprint arXiv:1807.03748}, 2018.
+
+\bibitem{wu2018moleculenet}
+Z.~Wu, B.~Ramsundar, E.~N. Feinberg, J.~Gomes, C.~Geniesse, A.~S. Pappu, K.~Leswing, and V.~Pande, ``MoleculeNet: A benchmark for molecular machine learning,'' \textit{Chemical Science}, vol.~9, no.~2, pp.~513--530, 2018.
+
+\bibitem{huang2021therapeutics}
+K.~Huang, T.~Fu, W.~Gao, Y.~Zhao, Y.~Roohani, J.~Leskovec, C.~W. Coley, C.~Xiao, J.~Sun, and M.~Zitnik, ``Therapeutics Data Commons: Machine learning datasets and tasks for drug discovery,'' in \textit{Proceedings of the Neural Information Processing Systems (NeurIPS) Track on Datasets and Benchmarks}, 2021.
+
+\bibitem{bemis1996properties}
+G.~W. Bemis and M.~A. Murcko, ``The properties of known drugs. 1. Molecular frameworks,'' \textit{Journal of Medicinal Chemistry}, vol.~39, no.~15, pp.~2887--2893, 1996.
+
+\bibitem{landrum2006rdkit}
+G.~Landrum \textit{et~al.}, ``RDKit: Open-source cheminformatics.'' \url{https://www.rdkit.org}, 2006.
+
+\bibitem{kornblith2019similarity}
+S.~Kornblith, M.~Norouzi, H.~Lee, and G.~Hinton, ``Similarity of neural network representations revisited,'' in \textit{International Conference on Machine Learning (ICML)}, pp.~3519--3529, 2019.
+
+\end{thebibliography}
 
 \end{document}
