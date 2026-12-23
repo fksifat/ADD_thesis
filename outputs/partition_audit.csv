@@ -1,0 +1,4 @@
+partition,rows,labels,scaffolds,with_geometry
+train,430555,2723641,98330,386131
+validation,53819,298240,14438,48095
+test,53819,332162,13984,48359

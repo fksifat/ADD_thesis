@@ -1,0 +1,20 @@
+\begingroup\fontsize{10.5}{12}\selectfont\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.29}\rowcolors{2}{white}{pale}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 2.98in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 3.52in-2\tabcolsep\relax}}
+\rowcolor{navy} \color{white}\bfseries Project path & \color{white}\bfseries What it records\\
+outputs/benchmark\_results.csv & Counts, scores and mean gates by source\\
+outputs/endpoint\_results.csv & All targets, test support and scores\\
+outputs/partition\_audit.csv & Unique rows, labels and scaffolds\\
+outputs/data\_audit.csv & Coverage and geometry by source\\
+outputs/label\_audit.csv & Observed and missing labels by split\\
+outputs/hiv\_confusion.csv & Actual and predicted category counts\\
+outputs/esol\_predictions.csv & Individual holdout errors for ESOL\\
+outputs/unified/history.csv & Loss and coverage for every epoch\\
+outputs/unified/summary.json & Schema, aliases and run settings\\
+outputs/unified/verification.json & Replay checks and geometry status\\
+outputs/source\_manifest.csv & Combined input digests\\
+outputs/model\_manifest.csv & Digests for both training stages\\
+runs/unified/test\_predictions.npz & Row IDs, labels, scores and gate values\\
+runs/unified/selected.pt & State used for the reported evaluation\\
+runs/unified/TriBioNode\_unified.pt & Final model for offline inference\\
+\end{tabular}\par\endgroup

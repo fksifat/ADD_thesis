@@ -1,0 +1,4 @@
+actual,predicted_CI,predicted_CM,predicted_CA,support,recall,train
+CI,3937,0,1,3938,0.999746063991874,31853
+CM,114,1,1,116,0.008620689655172414,805
+CA,62,0,2,64,0.03125,314

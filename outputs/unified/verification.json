@@ -1,0 +1,16 @@
+{
+  "checked_test_rows": 53819,
+  "training_rows": 538193,
+  "shared_scaffolds": 0,
+  "sha256": "ab1bb9364013c539e0f94024dc8d01cb7df32b7a99b10ded459188cbce66510f",
+  "geometry": {
+    "iteration_limit": 369722,
+    "converged": 112863,
+    "embedding_failure": 37246,
+    "single_or_disconnected": 16994,
+    "no_mmff_params": 1329,
+    "oversize": 39,
+    "invalid": 32
+  },
+  "fresh_inference_rows": 8
+}

@@ -1,0 +1,8 @@
+\begingroup\fontsize{10.5}{12}\selectfont\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.29}\rowcolors{2}{white}{pale}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 2.05in-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.87in-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.87in-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 2.71in-2\tabcolsep\relax}}
+\rowcolor{navy} \color{white}\bfseries Prediction & \color{white}\bfseries Targets & \color{white}\bfseries Outputs & \color{white}\bfseries Training loss\\
+Binary probability & 47 & 47 & Binary cross-entropy\\
+Continuous value & 38 & 38 & Smooth L1 on scaled values\\
+HIV category & 1 & 3 & Three-class cross-entropy\\
+\end{tabular}\par\endgroup

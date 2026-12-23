@@ -1,0 +1,191 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,graphicx,amsmath,booktabs,xcolor,fancyhdr,hyperref}
+\usepackage[margin=23mm,headheight=15pt,headsep=9mm,footskip=13mm]{geometry}
+\definecolor{ink}{HTML}{163553}
+\definecolor{greenblue}{HTML}{007F79}
+\definecolor{muted}{HTML}{52687A}
+\hypersetup{colorlinks=true,linkcolor=ink,citecolor=greenblue,urlcolor=greenblue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{muted}TRIBIONODE V2}
+\fancyhead[R]{\small\sffamily\color{muted}MOLECULAR PROPERTY PREDICTION}
+\fancyfoot[L]{\small\sffamily\color{muted}Experimental study \enspace / \enspace CPU implementation}
+\fancyfoot[R]{\small\sffamily\color{ink}\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\newcommand{\partlabel}[1]{{\sffamily\bfseries\small\color{greenblue}#1}\par}
+\newcommand{\heading}[1]{{\sffamily\bfseries\LARGE\color{ink}#1}\par\medskip}
+\newcommand{\topic}[1]{\par\smallskip{\sffamily\large\bfseries\color{ink}#1}\par}
+\newcommand{\note}[1]{\par {\small\color{muted}#1\par}}
+\renewcommand{\arraystretch}{1.13}
+\input{measured.tex}
+\makeatletter
+\let\tableinput\@@input
+\makeatother
+\begin{document}
+\raggedbottom
+\partlabel{01\quad RESEARCH QUESTION}
+{\sffamily\bfseries\color{ink}\fontsize{26}{31}\selectfont
+TriBioNode v2\\[3pt]Three molecular representations\\for property prediction\par}
+\medskip
+\topic{Abstract}
+This study tests whether combining a molecular string, a graph and a spatial representation improves prediction on unfamiliar molecular frameworks. We fit separate models for 16 benchmarks covering \taskCount{} endpoints. We evaluate the models on \testRows{} held-out records in total. We then train a second set of models on all \eligibleRows{} eligible benchmark observations.
+
+For aqueous solubility on ESOL, the model with a learned gate achieves a mean root mean squared error (RMSE) of \fullMean{} over five initializations. A graph-only model achieves \graphMean{} and equal weighting achieves \equalMean{}. The experiment supports combining representations on this split. It does not establish that learned weighting improves on simple averaging. Variation among ensemble members also substantially understates prediction error for many molecules.
+
+\topic{Motivation}
+Each representation emphasizes different structure. The sequence preserves local patterns in the SMILES string. The graph describes atomic neighborhoods and connected fragments. Distances from a molecule's center provide information about spatial extent. The same molecule can have several conformations, so a single generated arrangement is an approximation.
+
+A comparison of three prediction heads inside one jointly trained model would confound each view's information with shared training effects. We therefore train independent variants for the ESOL analysis. The broader benchmark experiment addresses a separate question about how the same training procedure behaves across different tasks.
+
+\topic{Scope of the evidence}
+The portfolio includes established molecular benchmarks \cite{wu2018moleculenet} and five additional files for Ames, CYP3A4, hERG, aqueous solubility and permeability. A record belongs to a specific source and endpoint set. The same compound may occur more than once across the portfolio. No weights or target statistics are shared between benchmark models.
+
+The results are specific to the supplied files and scaffold assignments. The study makes no claim of superiority to published systems trained on other splits. The released full-data weights support prediction on additional inputs. Their performance on future measurements remains untested.
+
+\newpage
+\partlabel{02\quad DATA}
+\heading{Dataset coverage and quality control}
+The source files contain \rawRows{} parsed records. FreeSolv, BBBP, BACE, Lipophilicity and HIV each contained an embedded header followed by a second copy of the same table. The loader verifies equality of both blocks before removing the repeat. This leaves \recordCount{} records. It preserves repeated measurements within each retained table.
+
+RDKit \cite{landrum2006rdkit} parses molecular structures. The pipeline excludes \missingRows{} records with no observed target and \invalidRows{} other records without a valid molecular graph. The final fits use every remaining observation. The spatial encoder receives coordinates for \viewRows{} observations. Other observations retain their complete sequence and graph inputs.
+
+\begin{center}
+\includegraphics[width=.97\linewidth]{../figures/portfolio.png}
+\end{center}
+\note{\textbf{Figure 1.} The count axis uses a logarithmic scale. Scaffold diversity is the number of distinct keys divided by eligible records. Geometry availability counts successful spatial embeddings.}
+
+\topic{Scaffold assignment}
+We group molecules by non-chiral Bemis--Murcko frameworks \cite{bemis1996properties}. Acyclic molecules share an empty framework key. We allocate whole groups in descending order of size to approximate an 80/10/10 split. Ties use a seeded permutation for binary data to reduce source-order bias. Regression preserves source order within equal-size groups for compatibility with the original ESOL split.
+
+We check that no scaffold key crosses partitions within a benchmark. This does not rule out other forms of chemical similarity. The same split is used for every seed, so between-seed variability does not quantify uncertainty across possible scaffold partitions.
+
+\newpage
+\partlabel{03\quad METHODS}
+\heading{Three views and two fusion pathways}
+\topic{Sequence and molecular graph}
+The sequence encoder hashes consecutive character triples, including boundary markers, into 4,096 trainable embedding slots. It averages their 48-dimensional vectors. This uses the complete string and is sensitive to local order. Distant character relationships are represented only indirectly, and different triples can share a slot.
+
+The graph encoder joins atomic-number embeddings with degree, charge, hydrogen count, aromaticity, ring membership, hybridization and chirality. It aggregates bond-order-weighted messages and pools atoms within fragments separated by rotatable bonds. A linear layer combines atom and fragment summaries with a radius-two, 1,024-bit Morgan fingerprint \cite{rogers2010extended} and ten descriptors. These include molecular mass, estimated lipophilicity, polar surface area and hydrogen-bond counts. The graph comparison therefore tests this entire feature set.
+
+\topic{Spatial representation}
+RDKit distance geometry provides one candidate conformation per connected molecule with 2 to 150 graph atoms. We allow five embedding attempts with seed 42. Failed embeddings, disconnected structures and sizes outside this range receive no spatial weight. For atom $i$ with coordinates $x_i$ and attributes $h_i$, we use
+\[
+ u_i=x_i-\bar{x},\qquad
+ v_i=\big(1+0.3\tanh f_\theta(h_i,\lVert u_i\rVert)\big)u_i,
+ \qquad d_i=\lVert v_i-\bar v\rVert .
+\]
+The encoder computes eight Gaussian functions of $d_i$ after the learned update. A network combines these functions with atom attributes and averages across the molecule. Centering removes translations. A rotation of the input rotates the displacements and leaves distances unchanged. This compact construction differs from a full pairwise equivariant graph network \cite{satorras2021en}. It can lose angular information and relies on one approximate geometry.
+
+\topic{Fusion and learning}
+Let $z_k$ be a normalized view vector. A masked softmax assigns weights $w_k$ over available views. One branch produces $\sum_k w_k z_k$. A four-head Transformer layer \cite{vaswani2017attention} mixes available views in parallel. We concatenate its masked mean with the weighted vector to produce a 96-dimensional representation. A two-layer network maps that vector to the endpoints.
+
+The objective is $L_{\rm fused}+0.20L_{\rm auxiliary}+0.05L_{\rm alignment}$. The auxiliary term supervises the individual heads. The alignment term uses symmetric cross-entropy on pairwise cosine similarities at temperature 0.1. Only observations with both views enter a pair. Missing targets are excluded individually from supervised loss.
+
+\newpage
+\partlabel{04\quad RESULTS}
+\heading{Held-out performance and final refits}
+Each row uses initialization 42. The model trained on the training partition is selected by validation loss and scored on its test partition. The refit starts again and uses all eligible rows for the selected number of epochs. Its weights never generate the test scores below.
+
+\begin{center}
+\small\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}lrrrrrrlr@{}}\toprule
+Dataset & Tasks & Train & Val. & Test & Refit & Epoch & Metric & Score \\ \midrule
+\tableinput benchmark_rows.tex
+\bottomrule\end{tabular}
+\end{center}
+\note{\textbf{Table 1.} Tasks gives scored endpoints over available endpoints. ROC-AUC measures binary ranking and is higher for better rankings. RMSE measures regression error and is lower for more accurate predictions. The quantum endpoints appear separately on page 7.}
+
+\topic{Training protocol}
+We use AdamW with learning rate 0.002, weight decay 0.0001 and gradient norm clipping at 2. Batches contain up to 64 records for datasets below 5,000 rows and 256 otherwise. The epoch caps are 20, 10, 6 and 4 at increasing dataset sizes, with boundaries at 5,000, 20,000 and 60,000 records. We stop after five epochs without improvement when the budget permits. The cap limits computation and can leave models short of convergence.
+
+Regression uses smooth L1 loss with endpoint means and scales from the fitting partition. Selection minimizes mean standardized validation RMSE. Binary tasks use binary cross-entropy on observed labels. Reported ROC-AUC averages defined endpoint scores equally. A single-class endpoint receives no AUC. The endpoint file includes average precision for interpreting imbalanced labels.
+
+\topic{Verification}
+Every checkpoint is reloaded before reporting. The verification procedure matches test row identifiers and targets, replays predictions and fused embeddings, and compares final training counts with the eligibility audit. Models contain \minParams{} to \maxParams{} parameters, depending on endpoint count.
+
+\newpage
+\partlabel{05\quad CONTROLLED COMPARISON}
+\heading{Which components helped on ESOL?}
+The comparison holds 902 training, 113 validation and 113 test records fixed. Seeds 42, 101, 202, 303 and 404 independently initialize each configuration. The single-view variants train only their own supervised predictor. The equal-weight variant replaces the gate with an average over available views and retains the Transformer. The no-alignment variant removes the contrastive term.
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Configuration & Mean RMSE & RMSE SD & Mean MAE & Mean $R^2$ \\ \midrule
+\tableinput esol_rows.tex
+\bottomrule\end{tabular}
+\end{center}
+\note{\textbf{Table 2.} MAE is mean absolute error. $R^2$ is the coefficient of determination. The standard deviation is across five training initializations. Error units are base-10 log molar solubility.}
+
+\begin{center}
+\includegraphics[width=\linewidth]{../figures/esol.png}
+\end{center}
+\note{\textbf{Figure 2.} Each point in panel A is an independent run. Diamonds mark means. Panel B shows the five-model mean and intervals of 1.96 sample standard deviations on either side. These intervals describe model disagreement only.}
+
+A linear model using logP, exact mass, rotatable bonds and aromatic atom fraction achieves RMSE \linearRMSE{}. The full model at seed 42 achieves \testESOL{}. Averaging its five initializations reduces RMSE to \ensembleRMSE{}. Equal weighting has lower mean error than the learned gate across these runs. This result limits any claim that the learned weighting mechanism is necessary. A broader conclusion requires repeated scaffold partitions and comparable training budgets across benchmarks.
+
+\newpage
+\partlabel{06\quad INTERPRETATION}
+\heading{Gate behavior and interval coverage}
+\begin{center}
+\includegraphics[width=.92\linewidth]{../figures/gates.png}
+\end{center}
+\note{\textbf{Figure 3.} Mean gate weights on each held-out set. Missing geometry receives zero spatial weight. The parallel Transformer can use other inputs even when one gate dominates.}
+
+The graph branch receives more than half the mean gate weight on \gateCount{} datasets. On ESOL it receives \gateGraph\% for seed 42. The allocation describes one computation inside the model. It cannot isolate the effect of removing a modality. The independent training comparison provides more direct evidence about that question.
+
+\topic{Uncertainty check}
+On ESOL the correlation between absolute error and model disagreement is $\correlationSD$. Raw intervals around the five-model average cover \rawCoverage\% of test targets at mean width \rawWidth{}. This is inadequate evidence for treating ensemble spread as a calibrated error estimate.
+
+For an exploratory calibration experiment we divide the original validation set by scaffold into \selectionCount{} selection and \calibrationCount{} calibration records. We train five models again using only the selection subset to choose the epoch. The interval radius is the absolute calibration residual of rank \calibrationRank{} in ascending order, using $\lceil 0.95(n+1)\rceil$ for $n$ calibration observations. We evaluate interval coverage once on the same 113 test records.
+
+The resulting intervals cover \calibratedCoverage\% at width \calibratedWidth{}. The radius is constant for every molecule. Scaffold shift can violate the exchangeability assumption that supports nominal conformal coverage. This empirical result does not guarantee 95\% coverage for a new chemical family.
+
+\newpage
+\partlabel{07\quad ENDPOINT DETAIL}
+\heading{Quantum regression endpoints}
+The source columns have different physical scales. Each row reports the original target units separately. Repeated QM8 headers carry the suffix supplied by the CSV reader. These repeated fields should not be interpreted as independent evidence.
+
+\begin{center}
+\small\renewcommand{\arraystretch}{1.04}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+Dataset & Source column & Test labels & RMSE & MAE & $R^2$ \\ \midrule
+\tableinput quantum_rows.tex
+\bottomrule\end{tabular}
+\end{center}
+\note{\textbf{Table 3.} Scores use the held-out evaluation checkpoint. The complete classification and regression endpoint tables are distributed in \texttt{outputs/endpoint\_results.csv}.}
+
+\topic{Exploratory sensitivity check}
+QM9 target A reaches \maxATrain{} in training and \maxATest{} in testing. The original model has a negative $R^2$ on this target. A separate single-target model trained on $\log(1+A)$ gives RMSE \logARmse{} after inversion, compared with \originalARmse{} originally. Both models have negative $R^2$ on A. We ran this check after inspecting test performance, changing both the task setup and transformation. This endpoint remains unreliable.
+
+\newpage
+\partlabel{08\quad REPRESENTATIONS AND CONCLUSION}
+\heading{What the fused vector retains}
+\begin{center}
+\includegraphics[width=.88\linewidth]{../figures/esol_views.png}
+\end{center}
+\note{\textbf{Figure 4.} Panel A compares the full 96-dimensional fused representation with each view for the \completeViews{} ESOL test molecules with geometry. Panel B displays gate weights for all ESOL test records.}
+
+Linear centered kernel alignment (CKA) compares the sample similarity patterns of two representations. We center each feature column, then divide the squared Frobenius norm of the cross-product by the product of the two within-view Gram norms. Fused similarity is \graphCKA{} with the graph, \spatialCKA{} with geometry and \seqCKA{} with sequence. These associations describe one checkpoint and do not measure causal contributions.
+
+\topic{Conclusion}
+On the fixed ESOL split, multiview prediction improves on each single-view mean. Equal weighting remains competitive. Future comparisons should vary the scaffold assignments, separate handcrafted descriptors from learned graph features and test multiple conformers before drawing broader conclusions.
+
+\newpage
+\partlabel{09\quad REPRODUCIBILITY AND REFERENCES}
+\heading{From source records to a prediction}
+\topic{Evidence associated with each checkpoint}
+Every original row retained after duplicate-block repair receives an identifier within its benchmark. The row manifest connects that identifier to the molecular string, scaffold key, number of observed endpoints, geometry status and partition. It includes invalid and unlabeled records to make exclusions auditable.
+
+The evaluation model is selected by validation performance. An independent replay compares the checkpoint outputs with the saved test predictions, gate weights and embeddings. The production refit repeats optimization for the selected number of epochs with all eligible records available. Its normalization statistics can therefore differ from those of the evaluation model.
+
+\topic{Software and data}
+The source manifest records relative file paths and SHA-256 digests. Per-dataset folders contain row assignments, training histories, an evaluation checkpoint, a separate full-data checkpoint and test predictions. The scripts build all numerical tables directly from the recorded results. The experiments use Python 3.12, CPU PyTorch and RDKit. Dependency versions and execution commands are in the project README.
+
+\begingroup\small
+\bibliographystyle{unsrt}
+\bibliography{references}
+\endgroup
+\end{document}
